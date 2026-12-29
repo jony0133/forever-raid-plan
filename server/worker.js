@@ -1,6 +1,7 @@
 // The small server behind the page, a Cloudflare Worker. It keeps the roster and the edited texts, and lets only people who know the
 // password change them. The password is a secret of the Worker (PASSWORD) and is never in this repository.
-//   GET  /state   the edited texts for everyone; with a key also the roster
+//   GET  /state   with the guild's code the edited texts; with a key also the roster and the code; without either { v, guest }
+//   POST /guild   with a key: a new code, the old one ends
 //   POST /unlock  { password } -> { key, state }
 //   PUT  /state   { base, roster, ovr } -> { v }, or 409 with the newer state when somebody saved in between
 const DAY = 86400e3, KEY_DAYS = 90, MAX = 900000, KEEP = 20;
@@ -23,13 +24,18 @@ export function clean(j) {
   const roster = {}; for (const k of ['title', 'src', 'slots', 'tens', 'tenp', 'bench', 'tenb']) if (r[k] !== undefined) roster[k] = r[k];
   return { base: j.base, roster, ovr: j.ovr };
 }
-// What visitors get: no roster, and none of the texts and marks that belong to it.
+// What the guild gets: no roster, and none of the texts and marks that belong to it.
 export const forAll = s => ({ v: s.v, ovr: s.ovr && Object.fromEntries(Object.entries(s.ovr).filter(([k]) => !/^(ra|flex|overview\|.*)$/.test(k))) });
 
 // One of these holds one plan. All reads and saves of a plan go through it one by one, so no save is lost.
 export class Plan {
   constructor(ctx) { this.store = ctx.storage; }
   async fetch(request) {
+    if (new URL(request.url).pathname === '/guild') {
+      let code = request.method === 'GET' && await this.store.get('guild');
+      if (!code) await this.store.put({ guild: code = crypto.randomUUID() });
+      return Response.json({ guild: code });
+    }
     const now = (await this.store.get('now')) || { v: 0 };
     if (request.method === 'GET') return Response.json(now);
     const j = await request.json(); if (j.base !== now.v) return Response.json({ state: now }, { status: 409 });
@@ -46,20 +52,25 @@ export default {
     const origin = request.headers.get('origin') || '', ours = env.SITES.split(' ').includes(origin);
     const head = { 'cache-control': 'no-store', vary: 'origin', 'x-content-type-options': 'nosniff', ...(ours ? { 'access-control-allow-origin': origin } : {}) };
     const say = (body, status = 200) => Response.json(body, { status, headers: head }), path = new URL(request.url).pathname, how = request.method;
-    if (path !== '/state' && path !== '/unlock') return say({ error: 'not found' }, 404);
+    if (path !== '/state' && path !== '/unlock' && path !== '/guild') return say({ error: 'not found' }, 404);
     if (!ours) return say({ error: 'not allowed' }, 403);
-    if (how === 'OPTIONS') return new Response(null, { status: 204, headers: { ...head, 'access-control-allow-methods': 'GET, POST, PUT', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' } });
+    if (how === 'OPTIONS') return new Response(null, { status: 204, headers: { ...head, 'access-control-allow-methods': 'GET, POST, PUT', 'access-control-allow-headers': 'authorization, content-type, x-guild', 'access-control-max-age': '86400' } });
     if (!env.PASSWORD) return say({ error: 'no password set' }, 503);
     const plan = env.PLAN.get(env.PLAN.idFromName('main')), read = async () => (await plan.fetch('https://plan/')).json(), now = Date.now();
+    const code = async how => (await (await plan.fetch('https://plan/guild', { method: how || 'GET' })).json()).guild;
     if (path === '/unlock') {
       if (how !== 'POST') return say({ error: 'not allowed' }, 405);
       if (env.TRIES && !(await env.TRIES.limit({ key: who(request) })).success) return say({ error: 'slow' }, 429);
       const text = await request.text(); let pw; try { pw = JSON.parse(text.slice(0, 2000)).password; } catch {}
       if (typeof pw !== 'string' || !same(await sign('compare', pw), await sign('compare', env.PASSWORD))) return say({ error: 'wrong' }, 401);
-      return say({ key: await makeKey(env.PASSWORD, now), state: { ...(await read()), admin: true } });
+      return say({ key: await makeKey(env.PASSWORD, now), state: { ...(await read()), admin: true, guild: await code() } });
     }
     const admin = await goodKey(env.PASSWORD, (request.headers.get('authorization') || '').replace(/^Bearer /, ''), now);
-    if (how === 'GET') { const s = await read(); return say(admin ? { ...s, admin: true } : forAll(s)); }
+    if (path === '/guild') return how !== 'POST' ? say({ error: 'not allowed' }, 405) : admin ? say({ guild: await code('POST') }) : say({ error: 'sign in' }, 401);
+    if (how === 'GET') {
+      const s = await read(); if (admin) return say({ ...s, admin: true, guild: await code() });
+      const theirs = request.headers.get('x-guild') || ''; return say(theirs && same(theirs, await code()) ? forAll(s) : { v: s.v, guest: true });
+    }
     if (how !== 'PUT') return say({ error: 'not allowed' }, 405);
     if (!admin) return say({ error: 'sign in' }, 401);
     const text = await request.text(); if (text.length > MAX) return say({ error: 'too long' }, 413);

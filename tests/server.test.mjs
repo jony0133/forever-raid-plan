@@ -9,8 +9,13 @@ test('unlock, save, read', async () => {
   const u = await (await ask(env, 'POST', '/unlock', { password: 'right horse' })).json(); assert.equal(u.state.v, 0); assert.equal(u.state.admin, true);
   assert.equal((await ask(env, 'PUT', '/state', { base: 0, roster, ovr })).status, 401);
   assert.deepEqual(await (await ask(env, 'PUT', '/state', { base: 0, roster, ovr }, u.key)).json(), { v: 1 });
-  const pub = await (await ask(env, 'GET', '/state')).json(); assert.equal(JSON.stringify(pub).includes('Someone'), false); assert.ok(pub.ovr['asg|bandalar']); assert.equal(pub.admin, undefined);
-  const adm = await (await ask(env, 'GET', '/state', null, u.key)).json(); assert.deepEqual(adm.roster, roster); assert.deepEqual(adm.ovr, ovr);
+  assert.deepEqual(await (await ask(env, 'GET', '/state')).json(), { v: 1, guest: true });
+  const get = async code => (await worker.fetch(new Request('https://s.example/state', { headers: { origin: 'https://a.example', 'x-guild': code } }), env)).json();
+  assert.match(u.state.guild, /^[0-9a-f-]{36}$/); assert.equal((await get('0' + u.state.guild.slice(1) + 'x')).guest, true);
+  const pub = await get(u.state.guild); assert.equal(pub.guild, undefined); assert.equal(JSON.stringify(pub).includes('Someone'), false); assert.ok(pub.ovr['asg|bandalar']); assert.equal(pub.admin, undefined);
+  const adm = await (await ask(env, 'GET', '/state', null, u.key)).json(); assert.deepEqual(adm.roster, roster); assert.deepEqual(adm.ovr, ovr); assert.equal(adm.guild, u.state.guild);
+  assert.equal((await ask(env, 'POST', '/guild')).status, 401); const next = (await (await ask(env, 'POST', '/guild', null, u.key)).json()).guild;
+  assert.notEqual(next, u.state.guild); assert.equal((await get(u.state.guild)).guest, true); assert.ok((await get(next)).ovr);
   const late = await ask(env, 'PUT', '/state', { base: 0, roster, ovr: {} }, u.key); assert.equal(late.status, 409); assert.equal((await late.json()).state.v, 1);
 });
 test('others are kept out', async () => {

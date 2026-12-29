@@ -684,6 +684,9 @@ body.mp-open #pend{left:calc((100% - min(360px,100vw))/2)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media(max-width:860px){.tl[data-s=E] a.row{grid-template-columns:101px minmax(0,1fr);gap:0 14px;padding:12px}.tl[data-s=E] .ni{width:101px}.tl[data-s=E] .n{width:36px}.tl[data-s=E] .bg{width:100%}.tl[data-s=E] .nm{font-size:25px}.tl[data-s=E] .nb .sp{height:66px}.tl[data-s=E] .md{grid-column:1/-1;margin-top:4px}.tl[data-s=E] .tr>.tws{left:131px;top:46px;flex-direction:column;align-items:flex-start;gap:4px}.tl[data-s=E] .tw-l{white-space:nowrap}.tl[data-s=E] .tw,.tl[data-s=E] .tw-cat{position:static}.tl[data-s=E] .tw .tw-pop{left:-128px;right:auto;width:min(420px,calc(100vw - 48px));min-width:0}.tl[data-s=E] .tw .tw-sub{left:-1px;right:-1px;top:100%;min-width:0;max-height:60vh}.tl[data-s=E] .tws>.kl+.tw::before{display:none}.tl[data-s=E] .tw>.tw-pop{top:100%;margin:6px 0 0}.tl[data-s=E] .tw>.tw-pop::before{left:0;right:0;top:-8px;bottom:auto;width:auto;height:8px}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:6px;background:var(--deeprow)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-6.5em;color:#7c8090}.stack td:empty{display:none}}
+/* without the guild's link: no guide, only what comes from the logs */
+.guest :is(.bh :is(.k,.lk,.wfg,.hcn),.grid,.encs,.row .md){display:none!important}.guest main:has(>.wrap>.bh){padding-bottom:30px}.guest .bh{margin-bottom:0;padding-bottom:0;border-bottom:0}
+#gl{position:relative}#gl-p{position:absolute;right:calc(100% + 12px);top:50%;display:flex;gap:6px;padding:8px;background:#17181f;border:1px solid #2c2e38;border-radius:10px;opacity:0;visibility:hidden;translate:8px -50%;transition:opacity .2s ease,translate .2s ease,visibility .2s}#gl.open #gl-p{opacity:1;visibility:visible;translate:0 -50%}#gl-p input{width:min(300px,34vw);min-width:0;padding:0 10px;border:1px solid #2c2e38;border-radius:7px;background:#0f1015;color:var(--ink);font:500 13px/1 "IBM Plex Sans",sans-serif}#gl-p button{width:auto;min-width:74px;justify-content:center;min-height:38px;background:#23242e}#gl-p .c{background:#332a17;color:var(--gold)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -751,7 +754,7 @@ body.mp-open #pend{left:calc((100% - min(360px,100vw))/2)}
   <p id="ed-msg"></p>
 </div>
 <script src="config.js?v=3"></script>
-<script src="start.js?v=2"></script>
+<script src="start.js?v=3"></script>
 <script>(()=>{let t=0;const f=()=>{t=0;const h=innerHeight;let on=false;for(const x of document.querySelectorAll('.topl')){const r=x.getBoundingClientRect();if(r.height&&r.top<h*.6&&r.bottom>h*.3){on=true;break}}document.documentElement.classList.toggle('dusk',on)};addEventListener('scroll',()=>{t||(t=requestAnimationFrame(f))},{passive:true});addEventListener('hashchange',()=>setTimeout(f,80));f()})()</script>
 </body>
 </html>

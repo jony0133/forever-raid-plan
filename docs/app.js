@@ -268,7 +268,7 @@ const remember=()=>document.body.classList.add('ed-ok');
 function take(st){const mine=typeof OVR==='object'?diff():{};VER=st.v;OVR0=st.ovr||OVR0;R={title:'Raid',src:'',slots:[],...st.roster};baseR();OVR=clone(OVR0);for(const k in mine){if(mine[k]==null)delete OVR[k];else OVR[k]=mine[k]}}
 function baseR(){RB=JSON.parse(JSON.stringify(R.slots));TB=R.tens||null;PB=R.tenp||null;BB=R.bench||null;TBB=R.tenb||null}
 /* the password is checked by the server, which answers with a key for this browser */
-async function signIn(pw){if(!window.SERVER)return 'Editing is not connected yet.';try{const r=await ask('POST','/unlock',{password:pw});if(r.status===429)return 'Too many tries. Wait a minute.';if(!r.ok)return r.status===401?'Wrong password.':'The server did not answer. Try again.';const j=await r.json();key=j.key;try{localStorage.setItem(KEY,key)}catch{}take(j.state);offerCopy();return ''}catch{return 'The server did not answer. Try again.'}}
+async function signIn(pw){if(!window.SERVER)return 'Editing is not connected yet.';try{const r=await ask('POST','/unlock',{password:pw});if(r.status===429)return 'Too many tries. Wait a minute.';if(!r.ok)return r.status===401?'Wrong password.':'The server did not answer. Try again.';const j=await r.json();key=j.key;try{localStorage.setItem(KEY,key)}catch{}take(j.state);document.documentElement.classList.remove('guest');guildLink(j.state.guild);offerCopy();return ''}catch{return 'The server did not answer. Try again.'}}
 let RB=JSON.parse(JSON.stringify(ROSTER0.slots||[])),TB=ROSTER0.tens||null,PB=ROSTER0.tenp||null,BB=ROSTER0.bench||null,TBB=ROSTER0.tenb||null;
 let R=ROSTER0,VER=(window.STATE||{}).v||0,unlocked=!!(window.STATE||{}).admin;
 if(unlocked)document.body.classList.add('ed-ok');
@@ -277,6 +277,14 @@ function offerCopy(){if(VER||document.getElementById('copy-in'))return;const b=d
   const say=t=>{b.querySelector('span').textContent=t};
   b.onclick=()=>{const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{let j;try{j=JSON.parse(await f.files[0].text())}catch{}if(!j||!j.roster||!j.ovr)return say('Not a copy');say('Loading');try{const r=await ask('PUT','/state',{base:0,roster:j.roster,ovr:j.ovr});if(r.ok)return location.reload();say(r.status===409?'Already filled':r.status===401?'Sign in again':'Not a copy')}catch{say('Try again')}};f.click()};
   document.querySelector('.adm').append(b)}
+/* the guild's link opens the guides; admins copy it here, or make a new one, which ends the old */
+function guildLink(code){if(!code||document.getElementById('gl'))return;const w=document.createElement('div');w.id='gl';w.innerHTML='<button type="button" id="gl-b" aria-expanded="false" aria-label="Guild link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.500 4.500 0 0 0 6.400 0l3-3A4.500 4.500 0 0 0 13 4.600l-1 1M14 10a4.500 4.500 0 0 0-6.400 0l-3 3A4.500 4.500 0 0 0 11 19.400l1-1"/></svg><span>Guild link</span></button><div id="gl-p" role="group" aria-label="Guild link" inert><input readonly aria-label="Guild link"><button type="button" class="c">Copy</button><button type="button" class="n">New link</button></div>';
+  document.querySelector('.adm').append(w);const b=w.querySelector('#gl-b'),p=w.querySelector('#gl-p'),i=p.querySelector('input'),c=p.querySelector('.c'),n=p.querySelector('.n');let t=0;
+  const set=()=>{i.value=location.origin+location.pathname+'#g='+code},open=o=>{w.classList.toggle('open',o);p.inert=!o;b.setAttribute('aria-expanded',o);n.textContent='New link'};set();
+  b.onclick=()=>open(!w.classList.contains('open'));document.addEventListener('pointerdown',ev=>{if(!w.contains(ev.target))open(false)});document.addEventListener('keydown',ev=>{if(ev.key==='Escape')open(false)});
+  c.onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(i.value)}catch{i.select();ok=document.execCommand('copy')}c.textContent=ok?'Copied':'Press Ctrl+C';clearTimeout(t);t=setTimeout(()=>c.textContent='Copy',1600)};
+  n.onclick=async()=>{if(n.textContent!=='End old link?'){n.textContent='End old link?';return}n.textContent='…';try{const r=await ask('POST','/guild');if(!r.ok)throw 0;code=(await r.json()).guild;set();n.textContent='Done'}catch{n.textContent='Try again'}}}
+document.documentElement.classList.toggle('guest',!!(window.STATE||{}).guest);if(unlocked)guildLink(window.STATE.guild);
 if(unlocked&&window.SERVER)offerCopy();
 // editors who have not unlocked on this browser yet: Ctrl+Shift+E opens the password box
 document.addEventListener('keydown',ev=>{if(ev.ctrlKey&&ev.shiftKey&&(ev.key==='E'||ev.key==='e')){ev.preventDefault();$('ed-open').click()}});
