@@ -19,7 +19,7 @@ export function clean(j) {
   if (!obj(j) || !Number.isInteger(j.base) || !obj(j.roster) || !obj(j.ovr)) return null;
   const r = j.roster; if (!str(r.title, 200) || !str(r.src ?? '', 300) || !Array.isArray(r.slots)) return null;
   if (!people(r.slots, 100) || !people(r.tenp, 100) || !people(r.bench, 300) || !people(r.tenb, 300)) return null;
-  if (r.tens !== undefined && !(Array.isArray(r.tens) && r.tens.length === 2 && r.tens.every(t => Array.isArray(t) && people(t, 40)))) return null;
+  if (r.tens !== undefined && !(Array.isArray(r.tens) && r.tens.length >= 1 && r.tens.length <= 10 && r.tens.every(t => Array.isArray(t) && people(t, 40)))) return null;
   if (Object.keys(j.ovr).length > 3000 || !Object.entries(j.ovr).every(([k, v]) => k.length <= 120 && k !== '__proto__' && obj(v))) return null;
   const roster = {}; for (const k of ['title', 'src', 'slots', 'tens', 'tenp', 'bench', 'tenb']) if (r[k] !== undefined) roster[k] = r[k];
   return { base: j.base, roster, ovr: j.ovr };

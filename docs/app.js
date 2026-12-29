@@ -298,6 +298,7 @@ async function save(again){
     if(r.status===401)return {ok:false,msg:'Not saved: enter the password again (Edit page).'};
     // someone saved first: texts are put together, two different rosters are not
     if(r.status===409&&!again){const st=(await r.json()).state;if(rosChanges())return {ok:false,msg:'Not saved: someone else changed the page. Reload it and redo the roster.'};take(st);return save(true)}
+    if(r.status===400&&R.tens&&R.tens.length!==2)return {ok:false,msg:'Not saved: the server must be updated first to keep more or fewer than two 10-mans.'};
     if(!r.ok)return {ok:false,msg:r.status===413?'Not saved: too much text.':'Not saved: the server did not answer.'};
     VER=(await r.json()).v;OVR0=clone(OVR);baseR();
     try{localStorage.removeItem(LKEY)}catch{}
@@ -324,24 +325,25 @@ function slotHtml(p,g,s){
   return `<div class="slot${p.ck?'':' unck'}" data-n="${e(p.n)}" data-g="${p.g}" data-s="${p.s}" title="${e(p.sp+' '+p.c)}">${img}${fxBadge(p)}<b style="background:${CLS[p.c.toLowerCase()]||'#8a8d99'}">${e(p.n)}</b>${ra}</div>`;
 }
 function group(g){const ps=players().filter(p=>p.g===g).sort((a,b)=>a.s-b.s);const out=[];for(let s=1;s<=5;s++)out.push(slotHtml(ps.find(p=>p.s===s),g,s));return `<div class="gp">Group ${g}</div>`+out.join('');}
-/* two 10-man rosters: [[group,slot,name],...] each in R.tens */
-const tens=()=>{const have=new Set((R.tenp||R.slots).map(x=>x[2]));return [0,1].map(i=>((R.tens||[])[i]||[]).filter(x=>have.has(x[2])))};
+/* the 10-man rosters, one to ten of them (two at first): [[group,slot,name],...] each in R.tens; a, b, c... name them in the texts */
+const tenL=i=>String.fromCharCode(97+i);
+const tens=()=>{const have=new Set((R.tenp||R.slots).map(x=>x[2]));return (R.tens&&R.tens.length?R.tens:[[],[]]).map(t=>t.filter(x=>have.has(x[2])))};
 const slotAt=(g,s)=>view.querySelector(`.ros .slot[data-g="${g}"][data-s="${s}"]`);
 function tenChanges(){
   const J=JSON.stringify;if(J([R.tens||null,R.tenp||null])===J([TB,PB]))return 0;
   const B=PB||RB.filter(x=>x[0]<=4),P=R.tenp||R.slots.filter(x=>x[0]<=4),nw={};if(B.length===P.length)B.forEach((x,i)=>{const y=P[i][2];if(x[2]!==y&&!P.some(z=>z[2]===x[2])&&!B.some(z=>z[2]===y))nw[x[2]]=y});
-  const f=(t,m)=>new Map(t.flatMap((x,i)=>x.map(y=>[m[y[2]]||y[2],i+'.'+y[0]+'.'+y[1]]))),a=f(TB||[],nw),b=f(tens(),{});let n=0;for(const k of new Set([...a.keys(),...b.keys()]))if(a.get(k)!==b.get(k))n++;
+  const f=(t,m)=>new Map(t.flatMap((x,i)=>x.map(y=>[m[y[2]]||y[2],i+'.'+y[0]+'.'+y[1]]))),a=f(TB||[],nw),b=f(tens(),{});let n=Math.abs(tens().length-(TB&&TB.length||2));for(const k of new Set([...a.keys(),...b.keys()]))if(a.get(k)!==b.get(k))n++;
   const r=x=>[x[3],x[4],x[6]!==2].join(),o=new Map(B.map(x=>[nw[x[2]]||x[2],[x[2],r(x)]]));for(const x of P){const y=o.get(x[2]);if(y&&(y[0]!==x[2]||y[1]!==r(x)))n++}return n}
 /* put a into ten slot g,s (g: 11, 12, 21, 22); whoever stood there takes a's old 10-man place, if a had one */
 function tenPut(a,g,s,b){if(a===b)return;own();const T=tens();let from=null;T.forEach((t,i)=>{const x=t.find(y=>y[2]===a);if(x)from=[i,x[0],x[1]]});const N=T.map(t=>t.filter(x=>x[2]!==a&&x[2]!==b));if(a!=null)N[Math.floor(g/10)-1].push([g%10,s,a]);if(b!=null&&from)N[from[0]].push([from[1],from[2],b]);
   let p=R.tenp;if(a!=null&&!p.some(x=>x[2]===a))p=[...p,R.slots.find(x=>x[2]===a).slice()];const on=new Set(N.flat().map(x=>x[2]));p=p.filter(x=>on.has(x[2]));R={...R,tens:N,tenp:p}}
-/* a 10-man import: groups 1 and 2 are the first 10-man, 3 and 4 the second; anyone past that goes to the first free slot */
-function tenFill(l,bn){const T=[[],[]],used=new Set(),rest=[],put=(g,s,x)=>{used.add(g+'.'+s);T[g>2?1:0].push([g>2?g-2:g,s,x[2]])};
-  l.forEach(x=>{const [g,s]=x;if(g>=1&&g<=4&&s>=1&&s<=5&&!used.has(g+'.'+s))put(g,s,x);else rest.push(x)});for(let g=1;g<=4;g++)for(let s=1;s<=5;s++)if(rest.length&&!used.has(g+'.'+s))put(g,s,rest.shift());
+/* a 10-man import: groups 1 and 2 are the first 10-man, 3 and 4 the second and so on; anyone past that goes to the first free slot */
+function tenFill(l,bn){const T=tens().map(()=>[]),G=T.length*2,used=new Set(),rest=[],put=(g,s,x)=>{used.add(g+'.'+s);T[Math.ceil(g/2)-1].push([g%2||2,s,x[2]])};
+  l.forEach(x=>{const [g,s]=x;if(g>=1&&g<=G&&s>=1&&s<=5&&!used.has(g+'.'+s))put(g,s,x);else rest.push(x)});for(let g=1;g<=G;g++)for(let s=1;s<=5;s++)if(rest.length&&!used.has(g+'.'+s))put(g,s,rest.shift());
   const on=new Set(T.flat().map(x=>x[2]));return {tens:T,tenp:l.filter(x=>on.has(x[2])),tenb:[...rest.map(x=>[0,0,...x.slice(2)]),...bn]}}
 const buffHtml=(ps,d)=>`<h3${d?' class="dh"':''}>${d?'Debuffs':'Buffs'}</h3>`+BUFFS.filter(b=>!!b.d===!!d).map(b=>{const v=b.f(ps),on=b.count?v>0:v;return `<div class="bf ${on?'on':'off'}"><span class="ck">${b.count?(v||''):(v?'✓':'')}</span><img src="buffs/${b.i}.jpg" alt=""><span>${e(b.n)}</span></div>`}).join('');
 /* the names of the tabs and of the 10-mans are the admins' own; they are kept with the texts and only admins get them */
-const NMS={t20:'20-man',t10:'10-man',a:'10-man',b:'10-man'},nmOf=k=>k==='r'?R.title||'Raid':(OVR['overview|names']?.m||{})[k]||NMS[k];
+const NMS={t20:'20-man'},nmOf=k=>k==='r'?R.title||'Raid':(OVR['overview|names']?.m||{})[k]||NMS[k]||'10-man';
 let rosT=20;try{if(localStorage.getItem('raid-plan-tab')==='10')rosT=10}catch{}
 const nmEd='contenteditable="plaintext-only" spellcheck="false" title="Click to rename"';
 const rtHtml=k=>`<div class="rtitle" data-nm="${k}" ${unlocked?nmEd:''} spellcheck="false" aria-label="Roster name">${e(nmOf(k))}</div>`;
@@ -353,7 +355,7 @@ async function nmSave(k,el){const v=el.textContent.trim().replace(/\s+/g,' ').sl
   if(k==='r')R={...R,title:v};else OVR['overview|names']={m:{...(OVR['overview|names']?.m||{}),[k]:v}};
   el.textContent=v;$('ip-h').textContent='Import '+nmOf('t'+ipT);const r=await save();if(!r.ok)ed.msg(r.msg);pending()}
 /* a roster as a picture on the clipboard: its title, groups, buffs and debuffs as they look on a wide screen, without the bench */
-const SHOT='<button type="button" class="shot sbx" aria-label="Copy as image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.200"/></svg><span>Copy image</span></button>';
+const SHOT='<button type="button" class="shot" aria-label="Copy as image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.200"/></svg><span>Copy image</span></button>';
 const dataUrl=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(8000)});if(!r.ok)throw 0;const b=await r.blob();return new Promise((y,n)=>{const f=new FileReader();f.onload=()=>y(f.result);f.onerror=n;f.readAsDataURL(b)})};
 let shotCss=null;
 async function shotFonts(box){ // only the font files these letters need
@@ -363,7 +365,7 @@ async function shotFonts(box){ // only the font files these letters need
   const got={};return (await Promise.all(l.map(async f=>{const u=/url\(([^)]+)\)/.exec(f)[1].replace(/["']/g,'');try{return f.replace(/url\([^)]+\)/,'url('+await(got[u]=got[u]||dataUrl(u))+')')}catch{return ''}}))).join('')}
 async function rosShot(head,ros){
   const W=1014,P=20,S=2,box=document.createElement('div');box.className='shot-box';box.append(head.cloneNode(true),ros.cloneNode(true));
-  box.querySelectorAll('.shot').forEach(x=>x.remove());box.querySelectorAll('*').forEach(x=>{x.classList.remove('drop-on','ra-on','drag-src');for(const a of ['contenteditable','title','aria-label'])x.removeAttribute(a)});
+  box.querySelectorAll('.rtools').forEach(x=>x.remove());box.querySelectorAll('*').forEach(x=>{x.classList.remove('drop-on','ra-on','drag-src');for(const a of ['contenteditable','title','aria-label'])x.removeAttribute(a)});
   const cs=getComputedStyle(document.body);box.style.cssText='box-sizing:border-box;width:'+(W+2*P)+'px;padding:'+P+'px;background:#131318;color:'+cs.color+';font:'+cs.font;
   const src={};await Promise.all([...box.querySelectorAll('img')].map(async i=>{const u=i.src;i.removeAttribute('loading');try{i.src=await(src[u]=src[u]||dataUrl(u))}catch{i.removeAttribute('src')}}));
   // measured at the width of a wide screen, so phones get the same picture
@@ -378,12 +380,21 @@ async function rosShot(head,ros){
 document.addEventListener('click',async ev=>{const b=ev.target.closest&&ev.target.closest('.shot');if(!b||b.dataset.w)return;b.dataset.w=1;const t=b.querySelector('span'),h=b.closest('.rhead');let ok='Copied';t.textContent='Copying';
   try{const p=rosShot(h,h.nextElementSibling);await navigator.clipboard.write([new ClipboardItem({'image/png':p})])}catch{ok='Not copied'}
   b.classList.toggle('ok',ok==='Copied');t.textContent=ok;setTimeout(()=>{b.classList.remove('ok');t.textContent='Copy image';delete b.dataset.w},1800)});
-function tensHtml(){const all=tenPlayers();return `<div class="tens sbx">${tens().map((t,i)=>{const ps=t.map(([g,s,n])=>({...all.find(p=>p.n===n),g:10*(i+1)+g,s}));
+const tools=i=>`<div class="rtools sbx">${SHOT}${i==null||tens().length<2?'':`<button type="button" class="t-rm" data-i="${i}" aria-label="Remove this roster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7"/></svg><span>Remove</span></button>`}</div>`;
+/* a removed 10-man: its raiders go to the bench, and the names and assignments of the ones after it move up */
+function tenDel(i){own();const T=tens(),gone=new Set(T[i].map(x=>x[2])),up=(m,re)=>{const o={};for(const k in m){const q=re.exec(k);if(!q){o[k]=m[k];continue}const j=q[2].charCodeAt(0)-97;if(j!==i)o[q[1]+tenL(j>i?j-1:j)+q[3]]=m[k]}return o};
+  R={...R,tens:T.filter((x,j)=>j!==i),tenp:R.tenp.filter(x=>!gone.has(x[2])),tenb:[...benchOf(10),...R.tenp.filter(x=>gone.has(x[2])).map(x=>[0,0,...x.slice(2)])]};
+  for(const [k,re] of [['overview|names',/^()([a-j])()$/],['ra',/^(10)([a-j])(\|.*)$/s]])if(OVR[k]?.m){const m=up(OVR[k].m,re);if(Object.keys(m).length)OVR[k]={m};else delete OVR[k]}}
+document.addEventListener('click',async ev=>{const a=ev.target.closest&&ev.target.closest('.t-add'),b=ev.target.closest&&ev.target.closest('.t-rm');if(!unlocked||!a&&!b)return;raClose();
+  if(a){own();R={...R,tens:[...tens(),[]]};show({quiet:true});const h=[...view.querySelectorAll('.tens .rhead')].pop();for(const x of [h,h.nextElementSibling])anim(x,[{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'});h.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'});return}
+  const i=+b.dataset.i;if(tens()[i].length&&!b.classList.contains('sure')){b.classList.add('sure');b.querySelector('span').textContent='Sure?';setTimeout(()=>{b.classList.remove('sure');b.querySelector('span').textContent='Remove'},3000);return}
+  b.disabled=true;const h=b.closest('.rhead');await Promise.all([h,h.nextElementSibling].map(x=>anim(x,[{opacity:1,transform:'none'},{opacity:0,transform:'translateX(-24px)'}],{duration:200,easing:'ease-in',fill:'forwards'})));tenDel(i);show({quiet:true})});
+function tensHtml(){const all=tenPlayers();return `<div class="tens sbx" style="--r:${tens().length*2+1}">${tens().map((t,i)=>{const ps=t.map(([g,s,n])=>({...all.find(p=>p.n===n),g:10*(i+1)+g,s}));
   const col=g=>{let o=`<div class="gp">Group ${g}</div>`;for(let s=1;s<=5;s++)o+=slotHtml(ps.find(p=>p.g===10*(i+1)+g&&p.s===s),10*(i+1)+g,s);return `<div class="col">${o}</div>`};
-  return `<div class="rhead">${SHOT}${rtHtml(i?'b':'a')}<span class="cnt">${ps.length}/10</span></div><div class="ros"><div class="slots">${col(1)}${col(2)}</div><div class="buffs bf2"><div>${buffHtml(ps,0)}</div><div>${buffHtml(ps,1)}</div></div></div>`}).join('')}${benchHtml(10)}</div>`}
+  return `<div class="rhead">${tools(i)}${rtHtml(tenL(i))}<span class="cnt">${ps.length}/10</span></div><div class="ros"><div class="slots">${col(1)}${col(2)}</div><div class="buffs bf2"><div>${buffHtml(ps,0)}</div><div>${buffHtml(ps,1)}</div></div></div>`}).join('')}${tens().length<10?'<button type="button" class="t-add">+ Add 10-man</button>':''}${benchHtml(10)}</div>`}
 function roster(){
   const ps=players();
-  return `<section class="rosec" style="margin-top:0" data-tab="${rosT}">${tabsHtml()}<div class="r20"><div class="rhead">${SHOT}${rtHtml('r')}</div>
+  return `<section class="rosec" style="margin-top:0" data-tab="${rosT}">${tabsHtml()}<div class="r20"><div class="rhead">${tools()}${rtHtml('r')}</div>
   <div class="ros"><div class="slots"><div class="col">${group(1)}${group(2)}</div><div class="col">${group(3)}${group(4)}</div></div>
   <div class="buffs bf2"><div>${buffHtml(ps,0)}</div><div>${buffHtml(ps,1)}</div></div></div>
   ${benchHtml(20)}</div>${tensHtml()}
@@ -465,7 +476,7 @@ $('ip-clear').addEventListener('click',async()=>{
   if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Click again to clear';armT=setTimeout(disarm,3000);return}
   disarm();if(location.hash!=='#roster'){location.hash='roster';await wait(50)}
   const ten=ipT===10,q=ten?'.tens':'.r20 .ros';await blackHole(q);own();
-  R=ten?{...R,tens:[[],[]],tenp:[],tenb:[]}:{...R,src:'',slots:[],bench:[]};show({quiet:true});
+  R=ten?{...R,tens:tens().map(()=>[]),tenp:[],tenb:[]}:{...R,src:'',slots:[],bench:[]};show({quiet:true});
   anim(view.querySelector(q),[{opacity:0,filter:'blur(4px)'},{opacity:1,filter:'blur(0)'}],{duration:380,easing:'ease-out'});
   ipCur();ipMsg('Saving for everyone…');const r=await save();ipMsg(r.msg,r.ok?'ok':'no');pending();
 });
@@ -899,7 +910,7 @@ view.addEventListener('click',async ev=>{
 const RA={"Warrior":[["bs","Battle Shout","ability_warrior_battleshout"],["demo","Demoralizing Shout","ability_warrior_warcry"],["sun","Sunder Armor","ability_warrior_sunder",{"t":1}],["tc","Thunder Clap","spell_nature_thunderclap"]],"Paladin":[["bok","Blessing of Kings","spell_magic_magearmor",{"g":"bless","u":1}],["bom","Blessing of Might","spell_holy_fistofjustice",{"g":"bless","u":1}],["bow","Blessing of Wisdom","spell_holy_sealofwisdom",{"g":"bless","u":1}],["bos","Blessing of Salvation","spell_holy_sealofsalvation",{"g":"bless","u":1}],["bol","Blessing of Light","spell_holy_prayerofhealing02",{"g":"bless","u":1}],["bsa","Blessing of Sanctuary","spell_nature_lightningshield",{"g":"bless","u":1}],["dev","Devotion Aura","spell_holy_devotionaura",{"g":"aura","u":1}],["ret","Retribution Aura","spell_holy_auraoflight",{"g":"aura","u":1}],["con","Concentration Aura","spell_holy_mindsooth",{"g":"aura","u":1}],["sra","Shadow Resistance Aura","spell_shadow_sealofkings",{"g":"aura","u":1}],["fra","Fire Resistance Aura","spell_fire_sealoffire",{"g":"aura","u":1}],["fro","Frost Resistance Aura","spell_frost_wizardmark",{"g":"aura","u":1}],["jow","Judgement of Wisdom","spell_holy_righteousnessaura",{"g":"judge","u":1}],["jol","Judgement of Light","spell_holy_healingaura",{"g":"judge","u":1}],["jotc","Judgement of the Crusader","spell_holy_holysmite",{"g":"judge","u":1}]],"Priest":[["pwf","Power Word: Fortitude","spell_holy_wordfortitude"],["ds","Divine Spirit","spell_holy_divinespirit"],["sp","Shadow Protection","spell_shadow_antishadow"],["sw","Shadow Weaving","spell_shadow_blackplague"],["fw","Fear Ward","spell_holy_excorcism",{"t":1}],["pi","Power Infusion","spell_holy_powerinfusion",{"t":1}]],"Mage":[["ai","Arcane Intellect","spell_holy_magicalsentry"],["dec","Decurse","spell_nature_removecurse"],["wc","Winter's Chill","spell_frost_chillingblast"],["isc","Improved Scorch","spell_fire_soulburn"],["amp","Amplify Magic","spell_holy_flashheal"],["dam","Dampen Magic","spell_nature_abolishmagic"]],"Druid":[["motw","Mark of the Wild","spell_nature_regeneration"],["ff","Faerie Fire","spell_nature_faeriefire"],["inn","Innervate","spell_nature_lightning",{"t":1}],["reb","Rebirth","spell_nature_reincarnation",{"t":1}],["thn","Thorns","spell_nature_thorns",{"t":1}],["lotp","Leader of the Pack","spell_nature_unyeildingstamina"],["mka","Moonkin Aura","spell_nature_moonglow"],["drc","Remove Curse","spell_holy_removecurse"]],"Warlock":[["coe","Curse of the Elements","spell_shadow_chilltouch",{"g":"curse","u":1}],["cos","Curse of Shadow","spell_shadow_curseofachimonde",{"g":"curse","u":1}],["cor","Curse of Recklessness","spell_shadow_unholystrength",{"g":"curse","u":1}],["cow","Curse of Weakness","spell_shadow_curseofmannoroth",{"g":"curse","u":1}],["cot","Curse of Tongues","spell_shadow_curseoftounges",{"g":"curse","u":1}],["ss","Soulstone","spell_shadow_soulgem",{"t":1}],["bp","Blood Pact","spell_shadow_bloodboil"]],"Shaman":[["wf","Windfury Totem","spell_nature_windfury"],["soe","Strength of Earth Totem","spell_nature_earthbindtotem"],["goa","Grace of Air Totem","spell_nature_invisibilitytotem"],["ms","Mana Spring Totem","spell_nature_manaregentotem"],["ta","Tranquil Air Totem","spell_nature_brilliance"],["tre","Tremor Totem","spell_nature_tremortotem"],["mt","Mana Tide Totem","spell_frost_summonwaterelemental"],["frt","Fire Resistance Totem","spell_fireresistancetotem_01"],["fot","Frost Resistance Totem","spell_frostresistancetotem_01"],["nrt","Nature Resistance Totem","spell_nature_natureresistancetotem"],["pur","Purge","spell_nature_purge"]],"Hunter":[["tsa","Trueshot Aura","ability_trueshot"],["hm","Hunter's Mark","ability_hunter_snipershot"],["tq","Tranquilizing Shot","spell_nature_drowsy",{"t":1}],["aotw","Aspect of the Wild","spell_nature_protectionformnature"]],"Rogue":[["ea","Expose Armor","ability_warrior_riposte"],["kick","Kick","ability_kick",{"t":1}]]};
 const RAI={};Object.entries(RA).forEach(([c,l])=>l.forEach(([k,n,i,o])=>RAI[k]={k,n,i,c,...(o||{})}));
 const raAll=()=>(OVR.ra&&OVR.ra.m)||{};
-const raK=(n,g)=>(+g>20?'10b|':+g>10?'10a|':'')+n,raOf=(n,g)=>raAll()[raK(n,g)]||[];
+const raK=(n,g)=>(+g>10?'10'+tenL(Math.floor(g/10)-1)+'|':'')+n,raOf=(n,g)=>raAll()[raK(n,g)]||[];
 function raSet(n,list,g){const m={...raAll()},k=raK(n,g);if(list.length)m[k]=list;else delete m[k];if(Object.keys(m).length)OVR.ra={m};else delete OVR.ra}
 const raHolder=(k,but,g)=>(+g>10?tens()[Math.floor(g/10)-1].map(x=>x[2]):players().map(p=>p.n)).find(n=>n!==but&&raOf(n,g).some(x=>x[0]===k));
 /* a raider keeps their buffs and place under the new name, in this roster only */

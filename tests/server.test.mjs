@@ -30,7 +30,8 @@ test('keys end', async () => {
 });
 test('only plans are kept, and the last 20', async () => {
   for (const bad of [null, [], {}, { base: 0, roster, ovr: [] }, { base: '0', roster, ovr }, { base: 0, roster: { ...roster, slots: 'x' }, ovr }, { base: 0, roster: { ...roster, slots: [[{}]] }, ovr }, { base: 0, roster, ovr: { a: 'x' } }]) assert.equal(clean(bad), null);
-  assert.equal(clean({ base: 0, roster: { ...roster, more: 1 }, ovr }).roster.more, undefined); assert.equal(forAll({ v: 0 }).ovr, undefined);
+  assert.equal(clean({ base: 0, roster: { ...roster, more: 1 }, ovr }).roster.more, undefined);
+  for (const [n, ok] of [[0, 0], [1, 1], [2, 1], [10, 1], [11, 0]]) assert.equal(!!clean({ base: 0, roster: { ...roster, tens: Array(n).fill([[1, 1, 'Someone']]) }, ovr }), !!ok); assert.equal(forAll({ v: 0 }).ovr, undefined);
   const { env, st } = setup(), key = await makeKey(env.PASSWORD, Date.now()); for (let i = 0; i < 25; i++) assert.equal((await ask(env, 'PUT', '/state', { base: i, roster, ovr }, key)).status, 200);
   assert.equal([...st.m.keys()].filter(k => k.startsWith('old-')).length, 20);
 });
