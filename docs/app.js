@@ -302,7 +302,7 @@ const tenPlayers=()=>(R.tenp||R.slots).map(toP),poolOf=g=>+g>10?tenPlayers():pla
 const own=()=>{if(R.tenp)return;const t=tens(),on=new Set(t.flat().map(x=>x[2]));R={...R,tens:t,tenp:R.slots.filter(x=>on.has(x[2])).map(x=>x.slice()),tenb:benchOf(10)}};
 /* the bench of each raid: the same records, without a place; x[7] is what they signed up as (Late, Maybe, Bench) */
 const benchOf=t=>t===10?R.tenb||(R.tenp?[]:R.bench||[]):R.bench||[];
-function benchHtml(t){const l=benchOf(t);return `<aside class="bench sbx" data-b="${t}" aria-label="Bench"><h3>Bench<span>${l.length||''}</span></h3><div class="bl">${l.map(x=>{const p=toP(x);return `<div class="slot" data-n="${e(p.n)}" data-g="0" title="${e(p.sp+' '+p.c)}">${ICONS.has(p.i)?`<img src="icons/${p.i}.png" alt="${e(p.sp+' '+p.c)}">`:'<span class="ph"></span>'}<b style="background:${CLS[p.c.toLowerCase()]||'#8a8d99'}"><span>${e(p.n)}</span>${x[7]?`<small>${e(x[7])}</small>`:''}</b></div>`}).join('')||'<p>Drag a raider here to bench them</p>'}</div></aside>`}
+function benchHtml(t){const l=benchOf(t);return `<aside class="bench sbx" data-b="${t}" aria-label="Bench"><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v5H4zM2.500 13h19v3h-19z" fill="currentColor"/><path d="M7 9v4M17 9v4M6 16v4.500M18 16v4.500"/></svg>Bench<span>${l.length||''}</span></h3><div class="bl">${l.map(x=>{const p=toP(x);return `<div class="slot" data-n="${e(p.n)}" data-g="0" title="${e(p.sp+' '+p.c)}">${ICONS.has(p.i)?`<img src="icons/${p.i}.png" alt="${e(p.sp+' '+p.c)}">`:'<span class="ph"></span>'}<b style="background:${CLS[p.c.toLowerCase()]||'#8a8d99'}"><span>${e(p.n)}</span>${x[7]?`<small>${e(x[7])}</small>`:''}</b></div>`}).join('')||'<p>Drag a raider here to bench them</p>'}</div></aside>`}
 /* n from the bench to place g,s (whoever stood there takes n's spot on the bench), or with no g from the roster to the bench */
 function benchMove(t,n,g,s,b){own();const ten=t===10,pool=ten?R.tenp:R.slots,l=benchOf(t),off=x=>[0,0,...x.slice(2)];
   if(!g){const x=pool.find(y=>y[2]===n);if(!x)return false;const nb=[...l.filter(y=>y[2]!==n),off(x)],np=pool.filter(y=>y!==x);R=ten?{...R,tens:tens().map(z=>z.filter(y=>y[2]!==n)),tenp:np,tenb:nb}:{...R,slots:np,bench:nb};return true}
@@ -316,21 +316,13 @@ function slotHtml(p,g,s){
   return `<div class="slot${p.ck?'':' unck'}" data-n="${e(p.n)}" data-g="${p.g}" data-s="${p.s}" title="${e(p.sp+' '+p.c)}">${img}${fxBadge(p)}<b style="background:${CLS[p.c.toLowerCase()]||'#8a8d99'}">${e(p.n)}</b>${ra}</div>`;
 }
 function group(g){const ps=players().filter(p=>p.g===g).sort((a,b)=>a.s-b.s);const out=[];for(let s=1;s<=5;s++)out.push(slotHtml(ps.find(p=>p.s===s),g,s));return `<div class="gp">Group ${g}</div>`+out.join('');}
-/* two 10-man rosters under the 20-man: [[group,slot,name],...] each in R.tens; without R.tens they are split evenly by role, class and buffs */
-const tRole=p=>/^(Protection|Guardian)$/.test(p.sp)?0:/^(Restoration|Holy|Discipline)$/.test(p.sp)?3:MELEE.has(p.sp)?1:2;
-const tenC=new Map();
-function tenAuto(pool){
-  const ps=(pool||R.tenp||R.slots.filter(x=>x[0]<=4)).map(toP),key=ps.map(p=>p.n+p.c+p.sp).join();if(tenC.has(key))return tenC.get(key);
-  ps.sort((a,b)=>tRole(a)-tRole(b)||a.c.localeCompare(b.c));const S=[[],[]];ps.forEach((p,i)=>S[i%2].push(p));
-  const cost=()=>{let c=0;const d=(f,w)=>{const m={};S.forEach((x,i)=>x.forEach(p=>{const k=f(p);m[k]=(m[k]||0)+(i?-1:1)}));for(const k in m)c+=m[k]*m[k]*w(k)};d(tRole,k=>k==='0'?40:k==='3'?20:3);d(p=>p.c,()=>2);for(const x of S)for(const b of BUFFS)if(!b.f(x))c+=6;return c};
-  let best=cost();for(let go=true,n=0;go&&n<60;n++){go=false;for(let i=0;i<S[0].length;i++)for(let j=0;j<S[1].length;j++){const sw=()=>{[S[0][i],S[1][j]]=[S[1][j],S[0][i]]};sw();const c=cost();if(c<best){best=c;go=true}else sw()}}
-  const v=S.map(x=>x.sort((a,b)=>tRole(a)-tRole(b)||a.c.localeCompare(b.c)).slice(0,10).map((p,i)=>[1+Math.floor(i/5),1+i%5,p.n]));tenC.set(key,v);return v}
-const tens=()=>{const have=new Set((R.tenp||R.slots).map(x=>x[2]));return [0,1].map(i=>((R.tens||tenAuto())[i]||[]).filter(x=>have.has(x[2])))};
+/* two 10-man rosters: [[group,slot,name],...] each in R.tens */
+const tens=()=>{const have=new Set((R.tenp||R.slots).map(x=>x[2]));return [0,1].map(i=>((R.tens||[])[i]||[]).filter(x=>have.has(x[2])))};
 const slotAt=(g,s)=>view.querySelector(`.ros .slot[data-g="${g}"][data-s="${s}"]`);
 function tenChanges(){
   const J=JSON.stringify;if(J([R.tens||null,R.tenp||null])===J([TB,PB]))return 0;
   const B=PB||RB.filter(x=>x[0]<=4),P=R.tenp||R.slots.filter(x=>x[0]<=4),nw={};if(B.length===P.length)B.forEach((x,i)=>{const y=P[i][2];if(x[2]!==y&&!P.some(z=>z[2]===x[2])&&!B.some(z=>z[2]===y))nw[x[2]]=y});
-  const f=(t,m)=>new Map(t.flatMap((x,i)=>x.map(y=>[m[y[2]]||y[2],i+'.'+y[0]+'.'+y[1]]))),a=f(TB||tenAuto(B),nw),b=f(tens(),{});let n=0;for(const k of new Set([...a.keys(),...b.keys()]))if(a.get(k)!==b.get(k))n++;
+  const f=(t,m)=>new Map(t.flatMap((x,i)=>x.map(y=>[m[y[2]]||y[2],i+'.'+y[0]+'.'+y[1]]))),a=f(TB||[],nw),b=f(tens(),{});let n=0;for(const k of new Set([...a.keys(),...b.keys()]))if(a.get(k)!==b.get(k))n++;
   const r=x=>[x[3],x[4],x[6]!==0].join(),o=new Map(B.map(x=>[nw[x[2]]||x[2],[x[2],r(x)]]));for(const x of P){const y=o.get(x[2]);if(y&&(y[0]!==x[2]||y[1]!==r(x)))n++}return n}
 /* put a into ten slot g,s (g: 11, 12, 21, 22); whoever stood there takes a's old 10-man place, if a had one */
 function tenPut(a,g,s,b){if(a===b)return;own();const T=tens();let from=null;T.forEach((t,i)=>{const x=t.find(y=>y[2]===a);if(x)from=[i,x[0],x[1]]});const N=T.map(t=>t.filter(x=>x[2]!==a&&x[2]!==b));if(a!=null)N[Math.floor(g/10)-1].push([g%10,s,a]);if(b!=null&&from)N[from[0]].push([from[1],from[2],b]);
@@ -340,15 +332,27 @@ function tenFill(l,bn){const T=[[],[]],used=new Set(),rest=[],put=(g,s,x)=>{used
   l.forEach(x=>{const [g,s]=x;if(g>=1&&g<=4&&s>=1&&s<=5&&!used.has(g+'.'+s))put(g,s,x);else rest.push(x)});for(let g=1;g<=4;g++)for(let s=1;s<=5;s++)if(rest.length&&!used.has(g+'.'+s))put(g,s,rest.shift());
   const on=new Set(T.flat().map(x=>x[2]));return {tens:T,tenp:l.filter(x=>on.has(x[2])),tenb:[...rest.map(x=>[0,0,...x.slice(2)]),...bn]}}
 const buffHtml=(ps,d)=>`<h3${d?' class="dh"':''}>${d?'Debuffs':'Buffs'}</h3>`+BUFFS.filter(b=>!!b.d===!!d).map(b=>{const v=b.f(ps),on=b.count?v>0:v;return `<div class="bf ${on?'on':'off'}"><span class="ck">${b.count?(v||''):(v?'✓':'')}</span><img src="buffs/${b.i}.jpg" alt=""><span>${e(b.n)}</span></div>`}).join('');
+/* the names of the tabs and of the 10-mans are the admins' own; they are kept with the texts and only admins get them */
+const NMS={t20:'20-man',t10:'10-man',a:'10-man',b:'10-man'},nmOf=k=>k==='r'?R.title||'Raid':(OVR['overview|names']?.m||{})[k]||NMS[k];
+let rosT=20;try{if(localStorage.getItem('raid-plan-tab')==='10')rosT=10}catch{}
+const nmEd='contenteditable="plaintext-only" spellcheck="false" title="Click to rename"';
+const rtHtml=k=>`<div class="rtitle" data-nm="${k}" ${unlocked?nmEd:''} spellcheck="false" aria-label="Roster name">${e(nmOf(k))}</div>`;
+const tabsHtml=()=>`<div class="rtabs sbx"><div role="tablist" aria-label="Rosters">${[20,10].map(t=>`<div role="tab" tabindex="0" data-rt="${t}" aria-selected="${rosT===t}"><span data-nm="t${t}" ${unlocked&&rosT===t?nmEd:''}>${e(nmOf('t'+t))}</span></div>`).join('')}</div><button class="pri" id="imp-open" type="button" aria-controls="ip" aria-expanded="false">Import</button></div>`;
+function rosTab(t){if(t===rosT)return;rosT=t;try{localStorage.setItem('raid-plan-tab',t)}catch{}raClose();const s=view.querySelector('.rosec');if(!s)return;s.dataset.tab=t;
+  s.querySelectorAll('[data-rt]').forEach(x=>{const on=+x.dataset.rt===t,n=x.firstElementChild;x.setAttribute('aria-selected',on);if(on&&unlocked){n.contentEditable='plaintext-only';n.spellcheck=false;n.title='Click to rename'}else{n.removeAttribute('contenteditable');n.title=''}});
+  anim(s.querySelector(t===10?'.tens':'.r20'),[{opacity:0,transform:`translateX(${t===10?24:-24}px)`},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'});if(ip.classList.contains('open'))ipOpen(t)}
+async function nmSave(k,el){const v=el.textContent.trim().replace(/\s+/g,' ').slice(0,80);if(!v||v===nmOf(k)){el.textContent=nmOf(k);return}
+  if(k==='r')R={...R,title:v};else OVR['overview|names']={m:{...(OVR['overview|names']?.m||{}),[k]:v}};
+  el.textContent=v;$('ip-h').textContent='Import '+nmOf('t'+ipT);const r=await save();if(!r.ok)ed.msg(r.msg);pending()}
 function tensHtml(){const all=tenPlayers();return `<div class="tens sbx">${tens().map((t,i)=>{const ps=t.map(([g,s,n])=>({...all.find(p=>p.n===n),g:10*(i+1)+g,s}));
   const col=g=>{let o=`<div class="gp">Group ${g}</div>`;for(let s=1;s<=5;s++)o+=slotHtml(ps.find(p=>p.g===10*(i+1)+g&&p.s===s),10*(i+1)+g,s);return `<div class="col">${o}</div>`};
-  return `<div class="tenh"><h3>10-man</h3><span>${ps.length}/10</span>${i?'':`<button type="button" id="ten-auto"${R.tens?'':' disabled'}>Split evenly</button><button class="pri" id="imp-ten" type="button" aria-controls="ip" aria-expanded="false">Import</button>`}</div><div class="ros"><div class="slots">${col(1)}${col(2)}</div><div class="buffs bf2"><div>${buffHtml(ps,0)}</div><div>${buffHtml(ps,1)}</div></div></div>`}).join('')}${benchHtml(10)}</div>`}
+  return `<div class="rhead">${rtHtml(i?'b':'a')}<span class="cnt">${ps.length}/10</span></div><div class="ros"><div class="slots">${col(1)}${col(2)}</div><div class="buffs bf2"><div>${buffHtml(ps,0)}</div><div>${buffHtml(ps,1)}</div></div></div>`}).join('')}${benchHtml(10)}</div>`}
 function roster(){
   const ps=players();
-  return `<section class="rosec" style="margin-top:0"><div class="rhead"><div class="rtitle" id="rtitle" ${unlocked?'contenteditable="plaintext-only" title="Click to rename"':''} spellcheck="false" aria-label="Raid name">${e(R.title||'Raid')}</div><button class="pri" id="imp-open" type="button" aria-controls="ip" aria-expanded="false">Import</button></div>
+  return `<section class="rosec" style="margin-top:0" data-tab="${rosT}">${tabsHtml()}<div class="r20"><div class="rhead">${rtHtml('r')}</div>
   <div class="ros"><div class="slots"><div class="col">${group(1)}${group(2)}</div><div class="col">${group(3)}${group(4)}</div></div>
-  <div class="buffs">${[[0,'Buffs'],[1,'Debuffs']].map(([d,h])=>`<h3${d?' class="dh"':''}>${h}</h3>`+BUFFS.filter(b=>!!b.d===!!d).map(b=>{const v=b.f(ps);const on=b.count?v>0:v;return `<div class="bf ${on?'on':'off'}"><span class="ck">${b.count?(v||''):(v?'✓':'')}</span><img src="buffs/${b.i}.jpg" alt=""><span>${e(b.n)}</span></div>`}).join('')).join('')}</div></div>
-  ${benchHtml(20)}${tensHtml()}
+  <div class="buffs bf2"><div>${buffHtml(ps,0)}</div><div>${buffHtml(ps,1)}</div></div></div>
+  ${benchHtml(20)}</div>${tensHtml()}
 </section>`;
 }
 function parseRH(txt){
@@ -371,16 +375,16 @@ const idOf=s=>{s=String(s).trim();const m=s.match(/raid-helper\.(?:xyz|dev)\/(?:
 const ip=$('ip');
 const OK='<span class="okk"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>'+['#74c05a','#f1d589','#9fd7e6','#74c05a','#f1d589','#9fd7e6','#74c05a','#f1d589'].map((c,i)=>`<i style="--a:${i*45}deg;--c:${c}"></i>`).join('')+'</span>';
 const BAD='<span class="bad"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg></span>';
-let ipT=20;const ipBtn=()=>$(ipT===10?'imp-ten':'imp-open');
+let ipT=20;const ipBtn=()=>$('imp-open');
 function ipCur(){$('ip-clear').disabled=!(ipT===10?[...tens().flat(),...benchOf(10)]:[...R.slots,...benchOf(20)]).length}
-function ipFor(t){if(t===ipT)return;ipBtn()?.setAttribute('aria-expanded','false');ipT=t;linkTok++;dataTok++;disarm();$('ip-h').textContent=t===10?'Import 10-man':'Import 20-man';$('ip-tn').hidden=t!==10;$('ip-link').value='';status('link','');$('ip-lerr').textContent='';step2(null)}
+function ipFor(t){if(t===ipT)return;ipBtn()?.setAttribute('aria-expanded','false');ipT=t;linkTok++;dataTok++;disarm();$('ip-tn').hidden=t!==10;$('ip-link').value='';status('link','');$('ip-lerr').textContent='';step2(null)}
 function ipMsg(t,k){const m=$('ip-msg');m.className='msg'+(k?' '+k:'');m.textContent=t||''}
 function ipMode(){$('ip-lock').hidden=unlocked;$('ip-form').hidden=!unlocked;$('ip-foot').hidden=!unlocked}
-function ipOpen(t){ipFor(t);ipCur();ipMode();ipMsg('');ip.inert=false;ip.classList.add('open');ipBtn()?.setAttribute('aria-expanded','true');setTimeout(()=>(unlocked?$('ip-link'):$('ip-pw')).focus({preventScroll:true}),60)}
+function ipOpen(t){ipFor(t);$('ip-h').textContent='Import '+nmOf('t'+t);ipCur();ipMode();ipMsg('');ip.inert=false;ip.classList.add('open');ipBtn()?.setAttribute('aria-expanded','true');setTimeout(()=>(unlocked?$('ip-link'):$('ip-pw')).focus({preventScroll:true}),60)}
 function ipClose(){if(!ip.classList.contains('open'))return;ip.classList.remove('open');ip.inert=true;disarm();const b=ipBtn();b?.setAttribute('aria-expanded','false');b?.focus({preventScroll:true})}
 $('ip-x').addEventListener('click',ipClose);
 document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;if(!$('ed-fonts').hidden){ed.closeFonts(true);return}if(ip.classList.contains('open'))ipClose()});
-$('ip-lock').addEventListener('submit',async ev=>{ev.preventDefault();const no=await signIn($('ip-pw').value);if(!no){unlocked=true;show({quiet:true});remember();$('ip-pwerr').textContent='';ipMode();anim($('ip-form'),[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});$('ip-link').focus();const t=$('rtitle');if(t){t.contentEditable='plaintext-only';t.title='Click to rename'}}else{$('ip-pwerr').textContent=no;const f=$('ip-pw').parentNode;f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake')}});
+$('ip-lock').addEventListener('submit',async ev=>{ev.preventDefault();const no=await signIn($('ip-pw').value);if(!no){unlocked=true;show({quiet:true});remember();$('ip-pwerr').textContent='';ipMode();anim($('ip-form'),[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});$('ip-link').focus()}else{$('ip-pwerr').textContent=no;const f=$('ip-pw').parentNode;f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake')}});
 let linkTok=0,dataTok=0,parsed=null;
 function status(which,html,good){const f=$('ipf-'+which);$('ist-'+which).innerHTML=html;f.classList.toggle('good',!!good);if(html===BAD){f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake')}}
 async function checkLink(){
@@ -413,12 +417,12 @@ $('ip-form').addEventListener('submit',async ev=>{
   ev.preventDefault();if(!parsed)return;
   const id=idOf($('ip-link').value);
   const ten=ipT===10;own();R=ten?{...R,...tenFill(parsed.slots,parsed.bench)}:{...R,src:id?'https://raid-helper.xyz/raidplan/'+id:'',slots:parsed.slots,bench:parsed.bench};
-  $('ip-fill').disabled=true;ipMsg('Saving for everyone…');
+  $('ip-fill').disabled=true;ipMsg('Saving for everyone…');rosTab(ipT);
   if(location.hash!=='#roster')location.hash='roster';else{show({quiet:true});dropIn(ten)}
   ipCur();const r=await save();ipMsg(r.msg,r.ok?'ok':'no');pending();
 });
 function dropIn(ten){
-  const q=ten?'.tens .ros':'.rosec>.ros',els=[...view.querySelectorAll(q+' .slot, '+q+' .bf, .bench[data-b="'+(ten?10:20)+'"] .slot')];
+  const q=ten?'.tens .ros':'.r20 .ros',els=[...view.querySelectorAll(q+' .slot, '+q+' .bf, .bench[data-b="'+(ten?10:20)+'"] .slot')];
   els.forEach((el,i)=>anim(el,[{opacity:0,transform:'translateY(10px) scale(.96)'},{opacity:1,transform:'none'}],{duration:320,delay:i*14,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));
 }
 let armT;function disarm(){clearTimeout(armT);const b=$('ip-clear');b.classList.remove('arm');b.textContent='Clear roster'}
@@ -426,7 +430,7 @@ $('ip-clear').addEventListener('click',async()=>{
   const b=$('ip-clear');
   if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Click again to clear';armT=setTimeout(disarm,3000);return}
   disarm();if(location.hash!=='#roster'){location.hash='roster';await wait(50)}
-  const ten=ipT===10,q=ten?'.tens':'.ros';await blackHole(q);own();
+  const ten=ipT===10,q=ten?'.tens':'.r20 .ros';await blackHole(q);own();
   R=ten?{...R,tens:[[],[]],tenp:[],tenb:[]}:{...R,src:'',slots:[],bench:[]};show({quiet:true});
   anim(view.querySelector(q),[{opacity:0,filter:'blur(4px)'},{opacity:1,filter:'blur(0)'}],{duration:380,easing:'ease-out'});
   ipCur();ipMsg('Saving for everyone…');const r=await save();ipMsg(r.msg,r.ok?'ok':'no');pending();
@@ -442,9 +446,10 @@ async function blackHole(q){
   await anim(hole,[{transform:'scale(1) rotate(90deg)'},{transform:'scale(1.15) rotate(140deg)',offset:.3},{transform:'scale(0) rotate(260deg)'}],{duration:260,easing:'ease-in',fill:'forwards'});
   hole.remove();
 }
-view.addEventListener('click',ev=>{const t=ev.target.closest('button');if(t&&t.id==='ten-auto'){R={...R,tens:undefined,tenp:R.tenp&&R.tenp.length?R.tenp:undefined};raClose();show({quiet:true});view.querySelectorAll('.tens .slot').forEach((x,i)=>anim(x,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:240,delay:i*8,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))}if(t&&(t.id==='imp-open'||t.id==='imp-ten')){const k=t.id==='imp-ten'?10:20;ip.classList.contains('open')&&ipT===k?ipClose():ipOpen(k)}});
-view.addEventListener('focusout',async ev=>{if(ev.target.id==='rtitle'&&unlocked){const t=ev.target.textContent.trim();if(t&&t!==R.title){R={...R,title:t};const r=await save();if(!r.ok)ed.msg(r.msg)}}});
-view.addEventListener('keydown',ev=>{if(ev.target.id==='rtitle'&&ev.key==='Enter'){ev.preventDefault();ev.target.blur()}});
+view.addEventListener('click',ev=>{const t=ev.target.closest('button');if(t&&t.id==='imp-open'){const k=rosT;ip.classList.contains('open')&&ipT===k?ipClose():ipOpen(k)}});
+view.addEventListener('click',ev=>{const t=ev.target.closest('[data-rt]');if(t)rosTab(+t.dataset.rt)});
+view.addEventListener('focusout',async ev=>{const k=ev.target.dataset&&ev.target.dataset.nm;if(k&&unlocked&&ev.target.isConnected)nmSave(k,ev.target)});
+view.addEventListener('keydown',ev=>{const d=ev.target.dataset||{};if(d.nm&&(ev.key==='Enter'||ev.key==='Escape')){ev.preventDefault();ev.stopPropagation();if(ev.key==='Escape')ev.target.textContent=nmOf(d.nm);ev.target.blur()}else if(d.rt&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();rosTab(+d.rt)}});
 
 // ===== text editor (owner/Editors, behind the password) =====
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -463,7 +468,7 @@ const leaf=el=>[...el.childNodes].every(n=>n.nodeType===3);
 function tag(){
   editables(hdr).forEach((el,i)=>el.dataset.ek='h|'+i);
   editables(view).forEach((el,i)=>{if(!el.closest('.slot'))el.dataset.ek=region()+'|'+i});
-  const a=view.querySelector('.rosec>.ros');if(a)view.querySelectorAll('.tens .ros').forEach(b=>{for(const q of ['.gp','.buffs h3','.bf .ck','.bf>span:last-child']){const x=a.querySelectorAll(q);b.querySelectorAll(q).forEach((y,i)=>{const k=x[i]&&x[i].dataset.ek;if(k)y.dataset.ek=k;else delete y.dataset.ek})}});
+  const a=view.querySelector('.r20 .ros');if(a)view.querySelectorAll('.tens .ros').forEach(b=>{for(const q of ['.gp','.buffs h3','.bf .ck','.bf>span:last-child']){const x=a.querySelectorAll(q);b.querySelectorAll(q).forEach((y,i)=>{const k=x[i]&&x[i].dataset.ek;if(k)y.dataset.ek=k;else delete y.dataset.ek})}});
 }
 const ffv=f=>f?'"'+f+'",sans-serif':'';
 function applyOvr(only){
@@ -1006,7 +1011,7 @@ function show(o){
 let RPJ=null;
 document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a[data-rpj]');if(!a||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.button)return;ev.preventDefault();RPJ=a.dataset.rpj;location.hash=RPJ});
 addEventListener('hashchange',()=>show());
-document.addEventListener('keydown',ev=>{if((ev.key!=='ArrowLeft'&&ev.key!=='ArrowRight')||location.hash.startsWith('#playable-test')||ev.ctrlKey||ev.metaKey||ev.altKey||ev.shiftKey||ev.defaultPrevented)return;
+document.addEventListener('keydown',ev=>{if((ev.key!=='ArrowLeft'&&ev.key!=='ArrowRight')||location.hash==='#roster'||location.hash.startsWith('#playable-test')||ev.ctrlKey||ev.metaKey||ev.altKey||ev.shiftKey||ev.defaultPrevented)return;
   const a=document.activeElement;if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable))return;if(document.querySelector('.ra-menu')||$('mp').classList.contains('open'))return;
   const ids=document.documentElement.classList.contains('bd')?BD:['overview',...D.map(b=>b.id)],cur=ids.indexOf(location.hash.slice(1)||'overview'),nx=cur+(ev.key==='ArrowRight'?1:-1);if(nx<0||nx>=ids.length)return;ev.preventDefault();location.hash=ids[nx];
   nav.querySelector(`a[href="#${ids[nx]}"]`)?.scrollIntoView({block:'nearest',inline:'nearest',behavior:RM?'auto':'smooth'})});
