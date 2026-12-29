@@ -2,6 +2,7 @@ name: Update logs
 on:
   schedule: [{ cron: '23 5 * * *' }]
   workflow_dispatch:
+    inputs: { bosses: { description: 'Only these bosses, for example: ravus sonya', required: false } }
 permissions: { contents: write, pages: write }
 concurrency: logs
 jobs:
@@ -13,8 +14,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node --test tests/*.test.mjs
-      - run: node update/run.mjs
+      - run: node update/run.mjs $BOSSES
         env:
+          BOSSES: ${{ inputs.bosses }}
           WCL_ID: ${{ secrets.WCL_ID }}
           WCL_SECRET: ${{ secrets.WCL_SECRET }}
       - name: Save what changed

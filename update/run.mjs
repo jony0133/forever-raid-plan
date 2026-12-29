@@ -33,7 +33,7 @@ async function fill(enc, rows) {
   const e = (await ask(`{ worldData { encounter(id: ${enc}) { ${q} } } }`))?.worldData?.encounter; if (!e) throw Error('no rankings');
   let found = 0; const fresh = [];
   all.forEach(([g, r], i) => { const x = first(e['s' + i]); if (!x) return; found++; const v = num(x.amount) + (g === 'heal' ? ' HPS' : ' DPS'); if (r[2] === x.name && r[3] === x.report.code && r[4] === x.report.fightID) { r[7] = v; return; } fresh.push([r, x, v]); });
-  if (found < all.length / 2) throw Error(`only ${found} of ${all.length} specs came back, nothing changed`);
+  if (found < all.length / 2) throw Error(`only ${found} of ${all.length} specs came back, nothing changed ${said(e.s0)}`);
   const seen = new Map(); let done = 0;
   for (const [r, x, v] of fresh) {
     const k = x.report.code + '|' + x.report.fightID;
@@ -48,9 +48,11 @@ async function fill(enc, rows) {
   return done;
 }
 
+// what Warcraft Logs answered instead of a list
+const said = x => '(' + JSON.stringify(x ?? null).slice(0, 300) + ')';
 async function fastest(id, enc, { KILLS: kills, COOLDOWNS: cds }) {
   const e = (await ask(`{ worldData { encounter(id: ${enc}) { fightRankings(metric: speed, ${RAID}) } } }`))?.worldData?.encounter?.fightRankings;
-  const x = (e?.rankings || []).find(x => x?.report?.code); if (!x) throw Error('no fastest kill came back');
+  const x = (e?.rankings || []).find(x => x?.report?.code); if (!x) throw Error('no fastest kill came back ' + said(e));
   const old = json(`docs/replay/${id}.json`); if (old.r === x.report.code && old.f === x.report.fightID) return false;
   const log = await readKill(x.report.code, x.report.fightID); if (log.fight.boss !== enc) throw Error('the log is of another boss');
   let n; if (DEEP.has(id)) n = barrow(id, lines(log), { has, spr }); else { n = dress(hyjal({ ...log, M: json('update/maps.json')[id] }), { has, spr }); n.room = old.room; }
@@ -71,6 +73,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const { WCL_ID, WCL_SECRET } = process.env, only = process.argv.slice(2);
   if (!WCL_ID || !WCL_SECRET) { console.log('::notice::The Warcraft Logs key is not set yet (secrets WCL_ID and WCL_SECRET), so nothing was updated.'); process.exit(0); }
   await login(WCL_ID, WCL_SECRET); const w = readTop(), bad = []; console.log('points', JSON.stringify(await points()));
+  if (only.length) console.log('limits', JSON.stringify(await ask('{ __type(name: "RateLimitData") { fields { name description type { name kind ofType { name } } } } }').catch(e => e.message)));
   for (const id in BOSS) {
     if (only.length && !only.includes(id)) continue; const did = [];
     try { did.push((await fastest(id, BOSS[id], w)) ? 'new fastest kill' : 'same fastest kill'); } catch (e) { bad.push(id); did.push('fastest kill: ' + e.message); if (e.limit) break; }
