@@ -997,7 +997,7 @@ function show(o){
   if(me.id&&me.id!==location.hash.slice(1))me.close();
   let id=location.hash.slice(1),sk='';if(/^playable-test[-\/]/.test(id)){sk=id.slice(14);id='playable-test'}
   const b=D.find(x=>x.id===id);
-  const sb=id==='playable-test',bd=BD.includes(sk||id)||sk==='barrow-dummy',rs=id==='roster'&&unlocked;document.documentElement.classList.toggle('rsp',rs);$('ros-open').toggleAttribute('aria-current',rs);$('ros-open').href=rs?'#overview':'#roster';document.documentElement.classList.toggle('bd',bd);document.querySelectorAll('.bds a').forEach((a,i)=>a.toggleAttribute('aria-current',!rs&&!!i===bd));window.SANDBOX?.unmount();
+  const sb=id==='playable-test',bd=BD.includes(sk||id)||sk==='barrow-dummy',rs=id==='roster'&&unlocked;document.documentElement.classList.toggle('rsp',rs);document.documentElement.classList.toggle('nostr',rs||!sb&&!b&&!BDN[id]);$('ros-open').toggleAttribute('aria-current',rs);$('ros-open').href=rs?'#overview':'#roster';document.documentElement.classList.toggle('bd',bd);document.querySelectorAll('.bds a').forEach((a,i)=>a.toggleAttribute('aria-current',!rs&&!!i===bd));window.SANDBOX?.unmount();
   view.innerHTML=b?boss(b):sb?'<main class="band"><div class="wrap sbx"></div></main>':bd?'<div class="bdx sbx"></div>':overview();if(sb)sbOpen(sk);
   strip(bd,rs?null:sb?(BDN[sk]?sk:/dummy$/.test(sk)?'dummy':'bandalar'):b||BDN[id]?id:'',sb);
   applyOvr();asgSync();navReady();if(b)zpaint(b.id);if(ed.on)ed.repick();if(b)rpInit(b);else{rpStop();if(bd&&!sb)bdOpen(id)}
