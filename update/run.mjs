@@ -73,7 +73,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const { WCL_ID, WCL_SECRET } = process.env, only = process.argv.slice(2);
   if (!WCL_ID || !WCL_SECRET) { console.log('::notice::The Warcraft Logs key is not set yet (secrets WCL_ID and WCL_SECRET), so nothing was updated.'); process.exit(0); }
   await login(WCL_ID, WCL_SECRET); const w = readTop(), bad = []; console.log('points', JSON.stringify(await points()));
-  if (only.length) console.log('limits', JSON.stringify(await ask('{ __type(name: "RateLimitData") { fields { name description type { name kind ofType { name } } } } }').catch(e => e.message)));
+  const zones = (await ask('{ worldData { ' + Object.entries(BOSS).map(([k, v]) => `b${v}: encounter(id: ${v}) { id name zone { id name difficulties { id name sizes } partitions { id name default } } }`).join(' ') + ' } }')).worldData;
+  if (only.length) for (const k in zones) console.log('zone', JSON.stringify(zones[k]));
   for (const id in BOSS) {
     if (only.length && !only.includes(id)) continue; const did = [];
     try { did.push((await fastest(id, BOSS[id], w)) ? 'new fastest kill' : 'same fastest kill'); } catch (e) { bad.push(id); did.push('fastest kill: ' + e.message); if (e.limit) break; }
