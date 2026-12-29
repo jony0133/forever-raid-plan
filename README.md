@@ -8,7 +8,7 @@ A raid plan for WoW Forever: the bosses of Hyjal Summit and the last four of Bar
 
 | Folder | What it is |
 | --- | --- |
-| `docs` | The page. GitHub Pages serves it as it is, nothing has to be built |
+| `docs` | The page. GitHub Pages serves it as it is, nothing has to be built. After a change to `barrow.js` or `sandbox.js`, raise its `?v=` number where it is loaded |
 | `server` | A small Cloudflare Worker that keeps the roster and the edited texts, see [server/README.md](server/README.md) |
 | `update` | Fetches the newest logs, see below |
 | `tests` | `npm test` checks the server and the update. `node tests/dev.mjs` runs page and server on your computer |
