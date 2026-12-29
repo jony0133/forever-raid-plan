@@ -1,0 +1,14 @@
+{
+  "name": "forever-raid-plan",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  // The pages that may use this server, separated by spaces
+  "vars": { "SITES": "https://jony0133.github.io" },
+  "durable_objects": { "bindings": [{ "name": "PLAN", "class_name": "Plan" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Plan"] }],
+  // Password tries per visitor per minute
+  "ratelimits": [{ "name": "TRIES", "namespace_id": "1002", "simple": { "limit": 8, "period": 60 } }]
+}

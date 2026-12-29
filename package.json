@@ -1,0 +1,1 @@
+{ "name": "forever-raid-plan", "private": true, "type": "module", "scripts": { "test": "node --test tests/*.mjs" } }
