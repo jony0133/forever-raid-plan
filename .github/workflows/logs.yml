@@ -1,0 +1,29 @@
+name: Update logs
+on:
+  schedule: [{ cron: '23 5 * * *' }]
+  workflow_dispatch:
+permissions: { contents: write, pages: write }
+concurrency: logs
+jobs:
+  logs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test tests/*.test.mjs
+      - run: node update/run.mjs
+        env:
+          WCL_ID: ${{ secrets.WCL_ID }}
+          WCL_SECRET: ${{ secrets.WCL_SECRET }}
+      - name: Save what changed
+        env: { GH_TOKEN: "${{ github.token }}" }
+        if: always()
+        run: |
+          git add docs
+          git diff --cached --quiet && exit 0
+          git config user.name github-actions; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "New logs"
+          git pull -q --rebase && git push -q
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent # a push from here does not publish the page by itself

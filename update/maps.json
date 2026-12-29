@@ -1,0 +1,15 @@
+{
+"bandalar":{"mapID":2981000,"mapMinX":-507812,"mapMaxX":-482500,"mapMinY":-514687,"mapMaxY":-497812},
+"old-gloomlurker":{"mapID":2981001,"mapMinX":-475729,"mapMaxX":-457292,"mapMinY":-478750,"mapMaxY":-466458},
+"gharalis":{"mapID":2981002,"mapMinX":-450208,"mapMaxX":-432396,"mapMinY":-496458,"mapMaxY":-484583},
+"kathris":{"mapID":2981003,"mapMinX":-380104,"mapMaxX":-362604,"mapMinY":-541979,"mapMaxY":-530312},
+"ancient-of-decay":{"mapID":2981004,"mapMinX":-460521,"mapMaxX":-441458,"mapMinY":-511667,"mapMaxY":-498958},
+"time-lost-battalion":{"mapID":2981005,"mapMinX":-424271,"mapMaxX":-409271,"mapMinY":-509896,"mapMaxY":-499896},
+"sylvestris":{"mapID":2981006,"mapMinX":-393750,"mapMaxX":-378437,"mapMinY":-510000,"mapMaxY":-499792},
+"anara-chillwind":{"mapID":2981007,"mapMinX":-508958,"mapMaxX":-493333,"mapMinY":-536771,"mapMaxY":-526354},
+"elder-minderel":{"mapID":2981008,"mapMinX":-521875,"mapMaxX":-508125,"mapMinY":-567812,"mapMaxY":-558646},
+"tracker-stillwind":{"mapID":2981009,"mapMinX":-544167,"mapMaxX":-527604,"mapMinY":-563229,"mapMaxY":-552187},
+"nythus":{"mapID":2981000,"mapMinX":-507812,"mapMaxX":-482500,"mapMinY":-514687,"mapMaxY":-497812},
+"the-wild-king":{"mapID":2981010,"mapMinX":-1434792,"mapMaxX":-1419792,"mapMinY":-484896,"mapMaxY":-474896},
+"council":{"mapID":2981000,"mapMinX":-507812,"mapMaxX":-482500,"mapMinY":-514687,"mapMaxY":-497812}
+}
