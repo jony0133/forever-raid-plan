@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import worker, { Plan, makeKey, goodKey, clean, forAll } from '../server/worker.js';
 const store = () => { const m = new Map(); return { m, get: async k => structuredClone(m.get(k)), put: async o => { for (const k in o) m.set(k, structuredClone(o[k])); }, delete: async k => m.delete(k) }; };
-const setup = (o = {}) => { const st = store(), plan = new Plan({ storage: st }); let left = o.tries ?? 99; return { st, env: { SITES: 'https://a.example', PASSWORD: 'right horse', PLAN: { idFromName: n => n, get: () => ({ fetch: (u, i) => plan.fetch(new Request(u, i)) }) }, TRIES: { limit: async () => ({ success: left-- > 0 }) }, ...o.env } }; };
+const setup = (o = {}) => { const st = store(), plan = new Plan({ storage: st }); let left = o.tries ?? 99; const rooms = {}; return { st, env: { SITES: 'https://a.example', PASSWORD: 'right horse', PLAN: { idFromName: n => n, get: n => ({ fetch: (u, i) => (n === 'main' ? plan : rooms[n] ||= new Plan({ storage: store() })).fetch(new Request(u, i)) }) }, TRIES: { limit: async () => ({ success: left-- > 0 }) }, ...o.env } }; };
 const ask = (env, how, path, body, key, origin = 'https://a.example') => worker.fetch(new Request('https://s.example' + path, { method: how, headers: { origin, ...(key ? { authorization: 'Bearer ' + key } : {}) }, body: body && JSON.stringify(body) }), env);
 const roster = { title: 'Raid', src: '', slots: [[1, 1, 'Someone', 'Mage', 'Fire', '1', 1]] }, ovr = { 'asg|bandalar': { a: [['raid', 'hi']] }, ra: { m: { Someone: [] } }, 'overview|2': { t: 'Someone' } };
 test('unlock, save, read', async () => {
@@ -34,4 +34,30 @@ test('only plans are kept, and the last 20', async () => {
   for (const [n, ok] of [[0, 0], [1, 1], [2, 1], [10, 1], [11, 0]]) assert.equal(!!clean({ base: 0, roster: { ...roster, tens: Array(n).fill([[1, 1, 'Someone']]) }, ovr }), !!ok); assert.equal(forAll({ v: 0 }).ovr, undefined);
   const { env, st } = setup(), key = await makeKey(env.PASSWORD, Date.now()); for (let i = 0; i < 25; i++) assert.equal((await ask(env, 'PUT', '/state', { base: i, roster, ovr }, key)).status, 200);
   assert.equal([...st.m.keys()].filter(k => k.startsWith('old-')).length, 20);
+});
+
+test('guilds of their own', async () => {
+  const { env } = setup(), go = async (how, path, body, key, code) => { const r = await worker.fetch(new Request('https://s.example' + path, { method: how, headers: { origin: 'https://a.example', ...(key ? { authorization: 'Bearer ' + key } : {}), ...(code ? { 'x-guild': code } : {}) }, body: body && JSON.stringify(body) }), env); return { s: r.status, ...(await r.json()) }; };
+  const m = await go('POST', '/unlock', { password: 'right horse' }); await go('PUT', '/state', { base: 0, roster, ovr }, m.key);
+  for (const bad of [{}, { name: '', password: 'long enough' }, { name: 'A', password: 'short' }, { name: 'x'.repeat(41), password: 'long enough' }]) assert.equal((await go('POST', '/new', bad)).s, 400);
+  const a = await go('POST', '/new', { name: ' Alpha ', password: 'alpha pass', crest: 'javascript:1', color: '#a1b2c3' }), b = await go('POST', '/new', { name: 'Beta', password: 'beta pass' }), A = a.state.guild, B = b.state.guild;
+  assert.deepEqual(a.state.ovr['guild|look'].m, { name: 'Alpha', crest: '', color: '#a1b2c3' }); assert.equal(a.state.blank, true); assert.match(A, /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/); assert.equal(JSON.stringify(a).includes('hash'), false);
+  assert.equal((await go('PUT', '/state', { base: 1, roster: { ...roster, title: 'AA' }, ovr: { 'asg|bandalar': { a: [['raid', 'alpha']] } } }, a.key, A)).v, 2);
+  const seen = await go('GET', '/state', null, null, A); assert.equal(seen.ovr['asg|bandalar'].a[0][1], 'alpha'); assert.equal(seen.blank, true); assert.equal(seen.roster, undefined);
+  assert.equal((await go('GET', '/state', null, a.key, A)).roster.title, 'AA'); assert.equal((await go('GET', '/state', null, null, B)).v, 1);
+  // no key or password opens another guild
+  for (const [k, c] of [[a.key, B], [b.key, A], [m.key, A], [a.key, ''], [a.key, m.state.guild]]) { assert.equal((await go('PUT', '/state', { base: 1, roster, ovr }, k, c)).s, 401); assert.equal((await go('POST', '/guild', null, k, c)).s, 401); assert.equal((await go('GET', '/state', null, k, c)).admin, undefined); }
+  assert.equal((await go('POST', '/unlock', { password: 'right horse' }, null, A)).s, 401); assert.equal((await go('POST', '/unlock', { password: 'alpha pass' }, null, B)).s, 401); assert.equal((await go('POST', '/unlock', { password: 'alpha pass' })).s, 401);
+  assert.equal((await go('POST', '/unlock', { password: 'alpha pass' }, null, A)).state.roster.title, 'AA');
+  // the right guild with a wrong secret part is a stranger, and a new link ends the old one
+  assert.equal((await go('GET', '/state', null, a.key, A.slice(0, -1) + (A.endsWith('0') ? '1' : '0'))).guest, true);
+  const n = (await go('POST', '/guild', null, a.key, A)).guild; assert.notEqual(n, A); assert.equal((await go('GET', '/state', null, null, A)).guest, true); assert.equal((await go('GET', '/state', null, a.key, n)).admin, true);
+  assert.equal((await go('GET', '/state', null, m.key)).roster.title, 'Raid'); assert.equal((await go('GET', '/state', null, m.key, 'nonsense')).admin, true);
+});
+test('nothing harmful gets into the markup', async () => {
+  const c = o => clean({ base: 0, roster, ovr: o }).ovr;
+  const q = c({ 'map|x': { m: { map: 'a"onload=1', dim: .1, legend: ['Tank: "go" <b>'], items: [{ t: 'zone', x: 1, y: '2" onclick="x', c: '#ff0000', lab: 'say "hi"' }, { t: 'icon', ic: '<img>' }], view: { s: 2 } } } })['map|x'].m;
+  assert.deepEqual(q, { map: null, dim: .1, legend: ['Tank: "go" <b>'], items: [{ t: 'zone', x: 1, y: null, c: '#ff0000', lab: 'say "hi"' }, { t: 'icon', ic: null }], view: { s: 2 } });
+  assert.deepEqual(c({ 'a|1': { u: 'javascript:alert(1)', t: 'x' }, 'a|2': { u: 'https://b.example/?a=1&b=2' }, 'asg|x': { a: [['"><b', 'x']] }, 'asg|y': { a: [['raid', '<b>']] } }), { 'a|1': { t: 'x' }, 'a|2': { u: 'https://b.example/?a=1&b=2' }, 'asg|y': { a: [['raid', '<b>']] } });
+  assert.equal(clean({ base: 0, roster: { ...roster, slots: [['1"', 1, 'A']] }, ovr }), null);
 });

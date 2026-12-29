@@ -27,4 +27,6 @@ The maps, assignments and tips are written by hand and stay as they are.
 
 The roster is not in this repository. It is on the server and only shown to people who know the password.
 
+Every guild has a plan of its own: a roster, texts, maps, a name, an emblem and a colour. Anyone can start one on the page and gets a link (`?g=code`). The link shows the plan, the password of that guild changes it. Without a link the page shows only what comes from the logs.
+
 World of Warcraft and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. This is a fan page, not made or endorsed by Blizzard. Game pictures belong to Blizzard. Logs come from [Warcraft Logs](https://www.warcraftlogs.com).
