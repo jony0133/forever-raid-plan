@@ -18,4 +18,4 @@ export async function ask(query, variables = {}) {
     await nap(3000 * 2 ** i);
   }
 }
-export const points = async () => (await ask('{ rateLimitData { limitPerHour pointsSpentThisHour pointsResetIn } }')).rateLimitData;
+export const points = async () => (await ask('{ rateLimitData { limitPerHour pointsSpentThisHour databaseLimitPerHour databasePointsSpentThisHour pointsResetIn } }')).rateLimitData;

@@ -4,7 +4,9 @@ import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
 import { login, ask, points, count } from './wcl.mjs'; import { readKill, lines } from './log.mjs'; import { hyjal, dress } from './hyjal.mjs'; import { barrow, cooldowns } from './barrow.mjs';
 const at = p => fileURLToPath(new URL('../' + p, import.meta.url)), json = p => JSON.parse(fs.readFileSync(at(p), 'utf8'));
 export const BOSS = { bandalar: 3337, 'old-gloomlurker': 3338, gharalis: 3345, kathris: 3346, 'ancient-of-decay': 3344, 'time-lost-battalion': 3339, sylvestris: 3340, 'anara-chillwind': 3341, 'elder-minderel': 3342, 'tracker-stillwind': 3343, council: 3347, nythus: 3348, 'the-wild-king': 3349, ravus: 3485, dellynar: 3487, sonya: 3490, umbrinoth: 3488 };
-const DEEP = new Set(['ravus', 'dellynar', 'sonya', 'umbrinoth']), RAID = 'difficulty: 3, size: 20, partition: 1';
+const DEEP = new Set(['ravus', 'dellynar', 'sonya', 'umbrinoth']);
+// Hyjal Summit is a raid for 20, Barrow Deeps has no fixed size
+const raid = id => 'difficulty: 3, partition: 1' + (DEEP.has(id) ? '' : ', size: 20');
 const slug = s => s.replace(/ /g, ''), num = v => v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 // docs/top.js holds the lists the page shows
@@ -25,11 +27,11 @@ export function first(list) { return (list?.rankings || []).find(x => x?.report?
 async function tops(id, enc, rows, every) {
   // a spec without a log on this boss so far gets an empty row, which only stays when one is found
   for (const g in rows) for (const r of every.flatMap(b => b[g] || [])) if (!rows[g].some(x => x[0] === r[0] && x[1] === r[1])) rows[g].push([r[0], r[1], '', '', 0, 0, r[6], '', '', []]);
-  try { return await fill(enc, rows); } finally { for (const g in rows) rows[g] = rows[g].filter(r => r[3]); }
+  try { return await fill(id, enc, rows); } finally { for (const g in rows) rows[g] = rows[g].filter(r => r[3]); }
 }
-async function fill(enc, rows) {
+async function fill(id, enc, rows) {
   const all = Object.entries(rows).flatMap(([g, l]) => l.map(r => [g, r]));
-  const q = all.map(([g, r], i) => `s${i}: characterRankings(className: "${r[1]}", specName: "${slug(r[0])}", metric: ${g === 'heal' ? 'hps' : 'dps'}, ${RAID})`).join('\n');
+  const q = all.map(([g, r], i) => `s${i}: characterRankings(className: "${r[1]}", specName: "${slug(r[0])}", metric: ${g === 'heal' ? 'hps' : 'dps'}, ${raid(id)})`).join('\n');
   const e = (await ask(`{ worldData { encounter(id: ${enc}) { ${q} } } }`))?.worldData?.encounter; if (!e) throw Error('no rankings');
   let found = 0; const fresh = [];
   all.forEach(([g, r], i) => { const x = first(e['s' + i]); if (!x) return; found++; const v = num(x.amount) + (g === 'heal' ? ' HPS' : ' DPS'); if (r[2] === x.name && r[3] === x.report.code && r[4] === x.report.fightID) { r[7] = v; return; } fresh.push([r, x, v]); });
@@ -51,7 +53,7 @@ async function fill(enc, rows) {
 // what Warcraft Logs answered instead of a list
 const said = x => '(' + JSON.stringify(x ?? null).slice(0, 300) + ')';
 async function fastest(id, enc, { KILLS: kills, COOLDOWNS: cds }) {
-  const e = (await ask(`{ worldData { encounter(id: ${enc}) { fightRankings(metric: speed, ${RAID}) } } }`))?.worldData?.encounter?.fightRankings;
+  const e = (await ask(`{ worldData { encounter(id: ${enc}) { fightRankings(metric: speed, ${raid(id)}) } } }`))?.worldData?.encounter?.fightRankings;
   const x = (e?.rankings || []).find(x => x?.report?.code); if (!x) throw Error('no fastest kill came back ' + said(e));
   const old = json(`docs/replay/${id}.json`); if (old.r === x.report.code && old.f === x.report.fightID) return false;
   const log = await readKill(x.report.code, x.report.fightID); if (log.fight.boss !== enc) throw Error('the log is of another boss');
@@ -73,8 +75,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const { WCL_ID, WCL_SECRET } = process.env, only = process.argv.slice(2);
   if (!WCL_ID || !WCL_SECRET) { console.log('::notice::The Warcraft Logs key is not set yet (secrets WCL_ID and WCL_SECRET), so nothing was updated.'); process.exit(0); }
   await login(WCL_ID, WCL_SECRET); const w = readTop(), bad = []; console.log('points', JSON.stringify(await points()));
-  const zones = (await ask('{ worldData { ' + Object.entries(BOSS).map(([k, v]) => `b${v}: encounter(id: ${v}) { id name zone { id name difficulties { id name sizes } partitions { id name default } } }`).join(' ') + ' } }')).worldData;
-  if (only.length) for (const k in zones) console.log('zone', JSON.stringify(zones[k]));
   for (const id in BOSS) {
     if (only.length && !only.includes(id)) continue; const did = [];
     try { did.push((await fastest(id, BOSS[id], w)) ? 'new fastest kill' : 'same fastest kill'); } catch (e) { bad.push(id); did.push('fastest kill: ' + e.message); if (e.limit) break; }
