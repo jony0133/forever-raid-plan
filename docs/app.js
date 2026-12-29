@@ -296,7 +296,7 @@ async function save(again){
     return {ok:true,msg:'Saved: everyone now sees this.'};
   }catch{return {ok:false,msg:'Not saved: the server did not answer.'}}
 }
-const toP=([g,s,n,c,sp,i,ck])=>({g,s,n,c,sp,i,ck:ck!==0}),players=()=>R.slots.map(toP);
+const toP=([g,s,n,c,sp,i,ck])=>({g,s,n,c,sp,i,ck:ck!==2}),players=()=>R.slots.map(toP);
 /* the 10-mans have raiders of their own (R.tenp, same records); until the first change they show the 20-man's */
 const tenPlayers=()=>(R.tenp||R.slots).map(toP),poolOf=g=>+g>10?tenPlayers():players(),pOf=(n,g)=>poolOf(g).find(p=>p.n===n);
 const own=()=>{if(R.tenp)return;const t=tens(),on=new Set(t.flat().map(x=>x[2]));R={...R,tens:t,tenp:R.slots.filter(x=>on.has(x[2])).map(x=>x.slice()),tenb:benchOf(10)}};
@@ -323,7 +323,7 @@ function tenChanges(){
   const J=JSON.stringify;if(J([R.tens||null,R.tenp||null])===J([TB,PB]))return 0;
   const B=PB||RB.filter(x=>x[0]<=4),P=R.tenp||R.slots.filter(x=>x[0]<=4),nw={};if(B.length===P.length)B.forEach((x,i)=>{const y=P[i][2];if(x[2]!==y&&!P.some(z=>z[2]===x[2])&&!B.some(z=>z[2]===y))nw[x[2]]=y});
   const f=(t,m)=>new Map(t.flatMap((x,i)=>x.map(y=>[m[y[2]]||y[2],i+'.'+y[0]+'.'+y[1]]))),a=f(TB||[],nw),b=f(tens(),{});let n=0;for(const k of new Set([...a.keys(),...b.keys()]))if(a.get(k)!==b.get(k))n++;
-  const r=x=>[x[3],x[4],x[6]!==0].join(),o=new Map(B.map(x=>[nw[x[2]]||x[2],[x[2],r(x)]]));for(const x of P){const y=o.get(x[2]);if(y&&(y[0]!==x[2]||y[1]!==r(x)))n++}return n}
+  const r=x=>[x[3],x[4],x[6]!==2].join(),o=new Map(B.map(x=>[nw[x[2]]||x[2],[x[2],r(x)]]));for(const x of P){const y=o.get(x[2]);if(y&&(y[0]!==x[2]||y[1]!==r(x)))n++}return n}
 /* put a into ten slot g,s (g: 11, 12, 21, 22); whoever stood there takes a's old 10-man place, if a had one */
 function tenPut(a,g,s,b){if(a===b)return;own();const T=tens();let from=null;T.forEach((t,i)=>{const x=t.find(y=>y[2]===a);if(x)from=[i,x[0],x[1]]});const N=T.map(t=>t.filter(x=>x[2]!==a&&x[2]!==b));if(a!=null)N[Math.floor(g/10)-1].push([g%10,s,a]);if(b!=null&&from)N[from[0]].push([from[1],from[2],b]);
   let p=R.tenp;if(a!=null&&!p.some(x=>x[2]===a))p=[...p,R.slots.find(x=>x[2]===a).slice()];const on=new Set(N.flat().map(x=>x[2]));p=p.filter(x=>on.has(x[2]));R={...R,tens:N,tenp:p}}
@@ -359,7 +359,7 @@ function parseRH(txt){
   let j;try{j=JSON.parse(txt)}catch(_){throw new Error("That isn't the Raidplan data. Open the link above, select all and copy the whole page.")}
   const drop=(j.comp&&j.comp.raidDrop)||j.raidDrop;
   const su=Array.isArray(j.signups)?j.signups:[];if((!Array.isArray(drop)||!drop.length)&&!su.length)throw new Error('No groups found in that raid. Set up the raid groups in Raid-Helper first.');
-  const out=(drop||[]).filter(x=>x.name&&x.partyId).map(x=>{const c=COLOR[String(x.color||'').toUpperCase()]||'Unknown';const ck=x.isConfirmed==null||x.isConfirmed===true||/^confirmed$/i.test(String(x.isConfirmed))?1:0;return [+x.partyId,+x.slotId,String(x.name),c,String(x.spec||'').replace(/\d+$/,''),String(x.spec_emote||''),ck]});
+  const out=(drop||[]).filter(x=>x.name&&x.partyId).map(x=>{const c=COLOR[String(x.color||'').toUpperCase()]||'Unknown';const ck=/^cancell?ed$/i.test(String(x.isConfirmed))?2:1;return [+x.partyId,+x.slotId,String(x.name),c,String(x.spec||'').replace(/\d+$/,''),String(x.spec_emote||''),ck]});
   // signed up but in no group: the bench. Absences stay out
   const ids=new Set((drop||[]).filter(x=>x.name&&x.partyId&&x.userid).map(x=>String(x.userid))),nm=new Set(out.map(x=>x[2])),bench=[];
   for(const x of su){const as=String(x.class||x.cClass||'');if(!x.name||/^absence$/i.test(as)||/^absence$/i.test(x.role||'')||ids.has(String(x.userid)))continue;
@@ -534,7 +534,7 @@ const ed=(()=>{
   return {msg,closeFonts,get on(){return on},repick(){cur=null;sync()}};
 })();
 // "X changes made. Save for everyone?" while out of the editor
-const rosKey=s=>[s[0],s[1],s[3],s[4],s[6]!==0?1:0].join('|');
+const rosKey=s=>[s[0],s[1],s[3],s[4],s[6]!==2?1:0].join('|');
 function rosChanges(){const k=s=>s[2]+'|'+rosKey(s);const o=new Map(RB.map(x=>[x[2],k(x)])),w=new Map(R.slots.map(x=>[x[2],k(x)])),at=x=>x[0]+'.'+x[1],nw=new Set(R.slots.filter(x=>!o.has(x[2])).map(at));let n=nw.size;for(const [q,v] of w)if(o.has(q)&&o.get(q)!==v)n++;for(const x of RB)if(!w.has(x[2])&&!nw.has(at(x)))n++;return n+tenChanges()}
 function pending(){
   const n=Object.keys(diff()).length+rosChanges(),p=$("pend"),vis=unlocked&&!ed.on&&n>0;
@@ -939,7 +939,7 @@ document.addEventListener('change',ev=>{if(ev.target.matches&&ev.target.matches(
 document.addEventListener('keydown',ev=>{if(!raM)return;if(ev.key==='Escape'){const i=raM.querySelector('.ra-nm');if(i)i.value=raM.dataset.n;raClose();return}if(ev.key==='Enter'&&ev.target.matches&&ev.target.matches('.ra-nm')){ev.preventDefault();raClose();return}if(ev.key==='Enter'&&ev.target.closest&&ev.target.closest('.ra-n input')){ev.preventDefault();ev.target.blur()}});
 addEventListener('resize',()=>raClose());addEventListener('hashchange',()=>raClose());
 const slotOf=n=>{const l=[...document.querySelectorAll('.ros .slot[data-n]:not(.drag-ghost)')].filter(x=>x.dataset.n===n);return raM&&l.find(x=>x.dataset.g===raM.dataset.g)||l[0]};
-function rosCheck(n){const g=raM?raM.dataset.g:1,cur=pOf(n,g);if(!cur)return;const on=!cur.ck;recEdit(n,g,x=>[...x.slice(0,6),on?1:0]);
+function rosCheck(n){const g=raM?raM.dataset.g:1,cur=pOf(n,g);if(!cur)return;const on=!cur.ck;recEdit(n,g,x=>[...x.slice(0,6),on?1:2]);
   document.querySelectorAll('.ros .slot[data-n]').forEach(s=>{if(s.dataset.n===n)s.classList.toggle('unck',!pOf(n,s.dataset.g).ck)});const b=raM&&raM.querySelector('.ra-ck');if(b){b.setAttribute('aria-pressed',String(on));b.lastChild.textContent=on?'Checked':'Not checked';anim(b,[{transform:'scale(.9)'},{transform:'none'}],{duration:180,easing:'cubic-bezier(.3,1.6,.5,1)'})}
   pending()}
 function rosSpec(n,c,sp){
