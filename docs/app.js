@@ -352,12 +352,38 @@ function rosTab(t){if(t===rosT)return;rosT=t;try{localStorage.setItem('raid-plan
 async function nmSave(k,el){const v=el.textContent.trim().replace(/\s+/g,' ').slice(0,80);if(!v||v===nmOf(k)){el.textContent=nmOf(k);return}
   if(k==='r')R={...R,title:v};else OVR['overview|names']={m:{...(OVR['overview|names']?.m||{}),[k]:v}};
   el.textContent=v;$('ip-h').textContent='Import '+nmOf('t'+ipT);const r=await save();if(!r.ok)ed.msg(r.msg);pending()}
+/* a roster as a picture on the clipboard: its title, groups, buffs and debuffs as they look on a wide screen, without the bench */
+const SHOT='<button type="button" class="shot sbx" aria-label="Copy as image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.200"/></svg><span>Copy image</span></button>';
+const dataUrl=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(8000)});if(!r.ok)throw 0;const b=await r.blob();return new Promise((y,n)=>{const f=new FileReader();f.onload=()=>y(f.result);f.onerror=n;f.readAsDataURL(b)})};
+let shotCss=null;
+async function shotFonts(box){ // only the font files these letters need
+  const href=document.querySelector('link[rel="stylesheet"][href*="fonts.googleapis"]')?.href;if(!href)return '';shotCss=shotCss||fetch(href).then(r=>r.text()).catch(()=>{shotCss=null;return ''});
+  const fam=new Set([box,...box.querySelectorAll('*')].flatMap(x=>getComputedStyle(x).fontFamily.split(',').map(f=>f.trim().replace(/["']/g,'')))),cp=[...new Set(box.textContent+'✓+')].map(c=>c.codePointAt(0));
+  const l=((await shotCss).match(/@font-face\s*{[^}]*}/g)||[]).filter(f=>fam.has((/font-family:\s*['"]?([^'";]+)/.exec(f)||[])[1])&&(!/unicode-range/.test(f)||(/unicode-range:\s*([^;}]+)/.exec(f)[1]).split(',').some(r=>{const [a,b]=r.trim().replace(/^U\+/i,'').split('-').map(h=>parseInt(h,16));return cp.some(c=>c>=a&&c<=(b||a))})));
+  const got={};return (await Promise.all(l.map(async f=>{const u=/url\(([^)]+)\)/.exec(f)[1].replace(/["']/g,'');try{return f.replace(/url\([^)]+\)/,'url('+await(got[u]=got[u]||dataUrl(u))+')')}catch{return ''}}))).join('')}
+async function rosShot(head,ros){
+  const W=1014,P=20,S=2,box=document.createElement('div');box.className='shot-box';box.append(head.cloneNode(true),ros.cloneNode(true));
+  box.querySelectorAll('.shot').forEach(x=>x.remove());box.querySelectorAll('*').forEach(x=>{x.classList.remove('drop-on','ra-on','drag-src');for(const a of ['contenteditable','title','aria-label'])x.removeAttribute(a)});
+  const cs=getComputedStyle(document.body);box.style.cssText='box-sizing:border-box;width:'+(W+2*P)+'px;padding:'+P+'px;background:#131318;color:'+cs.color+';font:'+cs.font;
+  const src={};await Promise.all([...box.querySelectorAll('img')].map(async i=>{const u=i.src;i.removeAttribute('loading');try{i.src=await(src[u]=src[u]||dataUrl(u))}catch{i.removeAttribute('src')}}));
+  // measured at the width of a wide screen, so phones get the same picture
+  const fr=document.createElement('iframe');fr.style.cssText='position:fixed;left:-9999px;top:0;border:0;visibility:hidden;width:'+(W+2*P)+'px;height:900px';fr.tabIndex=-1;fr.setAttribute('aria-hidden','true');document.body.append(fr);
+  const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n')+'\n*{animation:none!important;transition:none!important}.shot-box .rhead{max-width:none;margin-bottom:8px}.shot-box .ros{margin:0}';
+  let fonts='';try{document.body.append(box);box.style.position='fixed';box.style.left='-9999px';fonts=await shotFonts(box)}finally{box.remove();box.style.position=box.style.left=''}
+  let H;try{const d=fr.contentDocument,st=d.createElement('style');st.textContent=fonts+css;d.head.append(st);d.body.style.margin=0;d.body.append(d.importNode(box,true));await Promise.all([...d.querySelectorAll('.shot-box *')].slice(0,1).map(()=>d.fonts.ready));H=Math.ceil(d.querySelector('.shot-box').getBoundingClientRect().height)}finally{fr.remove()}
+  const NS='http://www.w3.org/2000/svg',sv=document.createElementNS(NS,'svg'),fo=document.createElementNS(NS,'foreignObject'),st=document.createElementNS(NS,'style');st.textContent=fonts+css;for(const x of [sv,fo]){x.setAttribute('width',W+2*P);x.setAttribute('height',H)}
+  fo.append(box);sv.append(st,fo);const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(sv));await im.decode();await new Promise(r=>setTimeout(r,60));
+  const cv=document.createElement('canvas');cv.width=(W+2*P)*S;cv.height=H*S;const c=cv.getContext('2d');c.drawImage(im,0,0,cv.width,cv.height);
+  return new Promise((y,n)=>cv.toBlob(b=>b?y(b):n(),'image/png'))}
+document.addEventListener('click',async ev=>{const b=ev.target.closest&&ev.target.closest('.shot');if(!b||b.dataset.w)return;b.dataset.w=1;const t=b.querySelector('span'),h=b.closest('.rhead');let ok='Copied';t.textContent='Copying';
+  try{const p=rosShot(h,h.nextElementSibling);await navigator.clipboard.write([new ClipboardItem({'image/png':p})])}catch{ok='Not copied'}
+  b.classList.toggle('ok',ok==='Copied');t.textContent=ok;setTimeout(()=>{b.classList.remove('ok');t.textContent='Copy image';delete b.dataset.w},1800)});
 function tensHtml(){const all=tenPlayers();return `<div class="tens sbx">${tens().map((t,i)=>{const ps=t.map(([g,s,n])=>({...all.find(p=>p.n===n),g:10*(i+1)+g,s}));
   const col=g=>{let o=`<div class="gp">Group ${g}</div>`;for(let s=1;s<=5;s++)o+=slotHtml(ps.find(p=>p.g===10*(i+1)+g&&p.s===s),10*(i+1)+g,s);return `<div class="col">${o}</div>`};
-  return `<div class="rhead">${rtHtml(i?'b':'a')}<span class="cnt">${ps.length}/10</span></div><div class="ros"><div class="slots">${col(1)}${col(2)}</div><div class="buffs bf2"><div>${buffHtml(ps,0)}</div><div>${buffHtml(ps,1)}</div></div></div>`}).join('')}${benchHtml(10)}</div>`}
+  return `<div class="rhead">${SHOT}${rtHtml(i?'b':'a')}<span class="cnt">${ps.length}/10</span></div><div class="ros"><div class="slots">${col(1)}${col(2)}</div><div class="buffs bf2"><div>${buffHtml(ps,0)}</div><div>${buffHtml(ps,1)}</div></div></div>`}).join('')}${benchHtml(10)}</div>`}
 function roster(){
   const ps=players();
-  return `<section class="rosec" style="margin-top:0" data-tab="${rosT}">${tabsHtml()}<div class="r20"><div class="rhead">${rtHtml('r')}</div>
+  return `<section class="rosec" style="margin-top:0" data-tab="${rosT}">${tabsHtml()}<div class="r20"><div class="rhead">${SHOT}${rtHtml('r')}</div>
   <div class="ros"><div class="slots"><div class="col">${group(1)}${group(2)}</div><div class="col">${group(3)}${group(4)}</div></div>
   <div class="buffs bf2"><div>${buffHtml(ps,0)}</div><div>${buffHtml(ps,1)}</div></div></div>
   ${benchHtml(20)}</div>${tensHtml()}
