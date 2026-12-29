@@ -1,7 +1,7 @@
 // The daily run: the best log of every spec and the fastest kill of every boss, straight into docs/.
 //   node update/run.mjs [boss ...]      only these bosses when some are named
 import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
-import { login, ask, points, count } from './wcl.mjs'; import { readKill, lines } from './log.mjs'; import { hyjal, dress } from './hyjal.mjs'; import { barrow, cooldowns } from './barrow.mjs';
+import { login, ask, points, room, count } from './wcl.mjs'; import { readKill, lines } from './log.mjs'; import { hyjal, dress } from './hyjal.mjs'; import { barrow, cooldowns } from './barrow.mjs';
 const at = p => fileURLToPath(new URL('../' + p, import.meta.url)), json = p => JSON.parse(fs.readFileSync(at(p), 'utf8'));
 export const BOSS = { bandalar: 3337, 'old-gloomlurker': 3338, gharalis: 3345, kathris: 3346, 'ancient-of-decay': 3344, 'time-lost-battalion': 3339, sylvestris: 3340, 'anara-chillwind': 3341, 'elder-minderel': 3342, 'tracker-stillwind': 3343, council: 3347, nythus: 3348, 'the-wild-king': 3349, ravus: 3485, dellynar: 3487, sonya: 3490, umbrinoth: 3488 };
 const DEEP = new Set(['ravus', 'dellynar', 'sonya', 'umbrinoth']);
@@ -77,6 +77,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   await login(WCL_ID, WCL_SECRET); const w = readTop(), bad = []; console.log('points', JSON.stringify(await points()));
   for (const id in BOSS) {
     if (only.length && !only.includes(id)) continue; const did = [];
+    try { await room(30, 120); } catch (e) { bad.push(id); console.log(id + ':', e.message); break; }
     try { did.push((await fastest(id, BOSS[id], w)) ? 'new fastest kill' : 'same fastest kill'); } catch (e) { bad.push(id); did.push('fastest kill: ' + e.message); if (e.limit) break; }
     try { did.push(await tops(id, BOSS[id], w.TOP1[id], Object.values(w.TOP1)) + ' new top logs'); } catch (e) { bad.push(id); did.push('top logs: ' + e.message); if (e.limit) break; }
     console.log(id + ':', did.join(', '));

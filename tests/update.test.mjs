@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { join } from '../update/log.mjs'; import { cooldowns } from '../update/barrow.mjs'; import { first, sound, readTop, BOSS } from '../update/run.mjs';
+import { enough } from '../update/wcl.mjs'; import { join } from '../update/log.mjs'; import { cooldowns } from '../update/barrow.mjs'; import { first, sound, readTop, BOSS } from '../update/run.mjs';
 const replay = b => JSON.parse(fs.readFileSync(new URL(`../docs/replay/${b}.json`, import.meta.url)));
 test('both sides of a log become one list without doubles', () => {
   const a = { timestamp: 1, type: 'cast' }, b = { timestamp: 2, type: 'damage' }, c = { timestamp: 3, type: 'cast' };
@@ -14,3 +14,7 @@ test('every boss has a replay, a top list and a fastest kill, and they belong to
   for (const b in w.COOLDOWNS) assert.deepEqual(cooldowns(replay(b)), w.COOLDOWNS[b], b);
 });
 test('a broken replay is refused', () => { const r = replay('ravus'); assert.notEqual(sound({ ...r, cs: [] }, r), ''); assert.notEqual(sound({ ...r, a: r.a.slice(0, 5) }, r), ''); });
+test('the update waits when the hourly allowance is nearly used up', () => {
+  const p = { limitPerHour: 1000, pointsSpentThisHour: 100, databaseLimitPerHour: 250, databasePointsSpentThisHour: 100 };
+  assert.ok(enough(p, 30, 120)); assert.ok(!enough({ ...p, databasePointsSpentThisHour: 230 }, 30, 120)); assert.ok(!enough({ ...p, pointsSpentThisHour: 900 }, 30, 120));
+});

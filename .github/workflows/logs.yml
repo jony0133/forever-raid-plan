@@ -8,7 +8,7 @@ concurrency: logs
 jobs:
   logs:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 200 # it waits when the hourly allowance of the key is used up
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
