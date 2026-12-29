@@ -51,7 +51,7 @@ const lurl=(r,fi,src)=>`https://forever.warcraftlogs.com/reports/${r}?fight=${fi
 const lval=(v,rg)=>`<span class="rg">${e(rg||'')}</span><span class="lv">${e(v.replace(/ (DPS|HPS)$/,''))}<i>${/HPS$/.test(v)?'HPS':'DPS'}</i></span>`;
 const trk=tr=>`<span class="trk">${(tr||[]).map(([n,ic])=>`<img src="${(window.TRI&&TRI[ic])||'icons/tr/'+e(ic)}" alt="${e(n)}" data-tip="${e(n)}" loading="lazy">`).join('')}</span>`;
 const logRows=rows=>rows.map(([sp,c,n,r,fi,src,ic,v,rg,tr])=>`<li><a href="${lurl(r,fi,src)}" target="_blank" rel="noopener" title="${e(sp+' '+c+' · '+v)}">${ai(c+'-'+sp.replace(' ',''),sp+' '+c)}<span style="color:${CLS[c.toLowerCase()]}">${e(n)}</span>${trk(tr)}${lval(v,rg)}</a></li>`).join('');
-const FK={"anara-chillwind":70,"ancient-of-decay":70,"bandalar":100,"council":140,"elder-minderel":140,"gharalis":80,"kathris":100,"nythus":140,"old-gloomlurker":90,"sylvestris":120,"the-wild-king":160,"time-lost-battalion":130,"tracker-stillwind":110};
+const FK=Object.fromEntries(Object.entries(window.KILLS).map(([b,k])=>[b,Math.ceil(k[4]/10)*10]));
 const RPSEEN=new Set();
 // guild of each rank 1 speed kill: [name, faction 0 Alliance / 1 Horde]
 const RPG=window.KILLS||{};
@@ -268,12 +268,20 @@ const remember=()=>document.body.classList.add('ed-ok');
 function take(st){const mine=typeof OVR==='object'?diff():{};VER=st.v;OVR0=st.ovr||OVR0;R={title:'Raid',src:'',slots:[],...st.roster};baseR();OVR=clone(OVR0);for(const k in mine){if(mine[k]==null)delete OVR[k];else OVR[k]=mine[k]}}
 function baseR(){RB=JSON.parse(JSON.stringify(R.slots));TB=R.tens||null;PB=R.tenp||null;BB=R.bench||null;TBB=R.tenb||null}
 /* the password is checked by the server, which answers with a key for this browser */
-async function signIn(pw){if(!window.SERVER)return 'Editing is not connected yet.';try{const r=await ask('POST','/unlock',{password:pw});if(r.status===429)return 'Too many tries. Wait a minute.';if(!r.ok)return r.status===401?'Wrong password.':'The server did not answer. Try again.';const j=await r.json();key=j.key;try{localStorage.setItem(KEY,key)}catch{}take(j.state);return ''}catch{return 'The server did not answer. Try again.'}}
+async function signIn(pw){if(!window.SERVER)return 'Editing is not connected yet.';try{const r=await ask('POST','/unlock',{password:pw});if(r.status===429)return 'Too many tries. Wait a minute.';if(!r.ok)return r.status===401?'Wrong password.':'The server did not answer. Try again.';const j=await r.json();key=j.key;try{localStorage.setItem(KEY,key)}catch{}take(j.state);offerCopy();return ''}catch{return 'The server did not answer. Try again.'}}
 let RB=JSON.parse(JSON.stringify(ROSTER0.slots||[])),TB=ROSTER0.tens||null,PB=ROSTER0.tenp||null,BB=ROSTER0.bench||null,TBB=ROSTER0.tenb||null;
 let R=ROSTER0,VER=(window.STATE||{}).v||0,unlocked=!!(window.STATE||{}).admin;
 if(unlocked)document.body.classList.add('ed-ok');
+/* a new server is empty: an admin can fill it once with a saved copy { roster, ovr } */
+function offerCopy(){if(VER||document.getElementById('copy-in'))return;const b=document.createElement('button');b.type='button';b.id='copy-in';b.setAttribute('aria-label','Load copy');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg><span>Load copy</span>';
+  const say=t=>{b.querySelector('span').textContent=t};
+  b.onclick=()=>{const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{let j;try{j=JSON.parse(await f.files[0].text())}catch{}if(!j||!j.roster||!j.ovr)return say('Not a copy');say('Loading');try{const r=await ask('PUT','/state',{base:0,roster:j.roster,ovr:j.ovr});if(r.ok)return location.reload();say(r.status===409?'Already filled':r.status===401?'Sign in again':'Not a copy')}catch{say('Try again')}};f.click()};
+  document.querySelector('.adm').append(b)}
+if(unlocked&&window.SERVER)offerCopy();
 // editors who have not unlocked on this browser yet: Ctrl+Shift+E opens the password box
 document.addEventListener('keydown',ev=>{if(ev.ctrlKey&&ev.shiftKey&&(ev.key==='E'||ev.key==='e')){ev.preventDefault();$('ed-open').click()}});
+// and so does the address with #admin, for phones
+const askAdmin=()=>{if(location.hash==='#admin'){history.replaceState(null,'','#overview');setTimeout(()=>$('ed-open').click(),300)}};addEventListener('hashchange',askAdmin,true);addEventListener('load',askAdmin);if(document.readyState==='complete')askAdmin();
 // the roster and the edited texts live on the server; a save sends both, and names the version it was made on
 async function save(again){
   if(!window.SERVER)return {ok:false,msg:'Not saved: editing is not connected yet.'};

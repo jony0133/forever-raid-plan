@@ -7,4 +7,8 @@ It keeps the roster and the edited texts. Put it online once, from this folder:
 3. `npx wrangler secret put PASSWORD` and type the password for editors.
 4. Put the address in `docs/config.js`.
 
+Editors sign in at the address of the page followed by `#admin`, or with Ctrl+Shift+E.
+
+On a new, empty server the admin column shows **Load copy**: it fills the server once from a file `{ "roster": …, "ovr": … }`.
+
 A new password signs everybody out. The last 20 saves are kept as a backup.
