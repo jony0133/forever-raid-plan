@@ -1186,18 +1186,6 @@ const CSS=`
 .bd #nav>:not(.bdo):not(.bdn),html:not(.bd) #nav>:is(.bdo,.bdn){display:none}
 .bdn{flex:1;min-width:0;min-height:72px;display:flex;align-items:flex-end;gap:2px;overflow-x:auto;padding:0 6px 6px;border-left:1px solid #23252e;scrollbar-width:thin;overscroll-behavior-x:contain;--w:#b79be8}
 .bdn b{color:var(--w)}
-.bdx .bh .k::before{content:"Fastest"}
-.bdx .mapsvg svg text{font-family:"IBM Plex Sans",sans-serif;font-weight:600;fill:#fff;stroke:#000;paint-order:stroke;stroke-linejoin:round;text-anchor:middle}
-.bdx .side h3:not(:first-child){margin-top:22px}
-.bdx .imp{margin-bottom:0}.bdx .imp li{font-weight:500;line-height:1.45}
-.bdx .as li{grid-template-columns:minmax(0,7.5em) minmax(0,1fr)}
-.bdx .encs{margin-top:34px}
-.bdx .enc{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
-.bdx .ec{border-top:0;display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 12px;align-content:start;padding:14px}
-.bdx .ec>i{grid-row:1/3;width:36px;height:36px;border-radius:4px;box-shadow:0 0 0 1px #3a3c48}
-.bdx .ec h3{margin:0;font:600 16px/1.2 "IBM Plex Sans",sans-serif;color:var(--ink)}
-.bdx .ec small{font:500 13px/1.3 "IBM Plex Sans",sans-serif;color:#b79be8}
-.bdx .ec p{grid-column:1/-1;margin:6px 0 0;font-size:15px;line-height:1.5;color:#b9bcc8}
 .bdf{margin-top:34px}.bdf .rp-hd{display:block;margin-bottom:10px}
 .bdf .fx{margin:0 0 16px;padding:0;list-style:none;display:grid;gap:5px;color:#b9bcc8;font-size:15px;line-height:1.5}
 .bdf .fx li{padding-left:14px;position:relative}.bdf .fx li::before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:#b79be8}
@@ -1215,82 +1203,16 @@ const CSS=`
 .bdx .tl[data-s=E] .nm{font-size:25px}.bdx .tl[data-s=E] .nb .sp{height:66px}.bdx .tl[data-s=E] .md{grid-column:1/-1;margin-top:4px}
 .bdx .tl[data-s=E] .tr>.tws{left:131px;top:46px;flex-direction:column;align-items:flex-start;gap:4px}.bdx .tw-l{white-space:nowrap}
 .bdx .tl .tw,.bdx .tl .tw-cat{position:static}.bdx .tl .tw .tw-pop{left:-128px;right:auto;width:calc(100vw - 48px);min-width:0}.bdx .tl .tw .tw-sub{left:-1px;right:-1px;top:100%;min-width:0;max-height:60vh}
-.bdx .mapsvg svg text{font-size:var(--pf)}.bdx .bh{flex-wrap:wrap}
 .bdn{min-height:0}
 .bdc{grid-template-columns:minmax(0,1fr)}
 }`;
 const NAME={ravus:'Ravus and Darlissa',dellynar:"Del'lynar Songwood",sonya:'Sonya Darkhallow',umbrinoth:'Umbrinoth'};
-const PIC={ravus:['06.ravusdarlissa-ort-v80',80],dellynar:['07.dellynar-ort-v105',105],sonya:['08.sonya-ort-v73',73],umbrinoth:['09.umbrinoth-ort-v120',120]};
-// map marks in yards from the middle of the room picture, y down: z zone, a arrow, l line, b boss, r role, w wall of images, t text
-const Y='#ffd84a',G='#3fd16b',R='#ff6b60',V='#c9a6ff';
-const D=[
-{id:'ravus',n:6,healers:2,
- most:"Stack both bosses at the wall on one tank and cleave the shared health bar. Out With a Bang runs 20 yd away, charms get broken at once.",
- imp:["Pull Darlissa onto Ravus: together by 0:06, and they never move again. The three fastest kills all do this.","Stacked they are Love Crazed: +300 damage a hit, 50% faster. One Prot Paladin takes all of it, ~36,000 in 79 seconds.","A charmed player dies within 15 yd of the boss. Break it first: about 7,500 damage, no DoTs."],
- as:[["Tank","#c69b6d","One Prot Paladin holds both, back to the wall"],["Melee","#fff468","Next to both bosses, every cleave hits twice"],["Ranged","#8788ee","Together, ~20 yd from the bosses"],["Healers","#7fe0bf","One with the ranged, one ~30 yd out at the edge of the novas"]],
- enc:[[337,'Ravish','0:12, then every ~13 s','2 s cast on the tank from each boss, ~2,400 through armor.'],
-  [339,'Passion Nova','0:17, then every ~20 s','2 s cast, ~1,200 to everyone within 30 yd. Nobody runs out: the raid eats it and gets healed.'],
-  [338,'Out With a Bang','0:16, then every 30 s','Marks one player per boss. 6 s later ~1,800 within 10 yd and a pool that stays for minutes. Run ~20 yd away from the raid, then straight back.'],
-  [341,'Primal Attraction','0:26, then every 40 s','Each boss charms a player far away, who walks to it with 2.5 times the health. Hunter and Shadow Priest start on them, Warrior and Enhancement Shaman step out to finish. Ends below half of that health.']],
- fx:["Two rounds of charms, then the bosses are dead at 1:19.","The Hunter was charmed at 1:06 and not broken in time: the only death."],
- map:{w:1.36,m:[['b',-10.5,-31.5,'Ravus'],['b',-2,-31.5,'Darlissa'],['r',-18,-34,'tank'],['r',5,-33,'mdps'],['r',-10,-24.5,'mdps'],['r',-3,-24.5,'mdps'],['r',-13,-12.5,'rdps'],['r',-6.5,-12.5,'healer'],['r',0,-12.5,'rdps'],['r',-11,0,'healer'],['z',-29,-13,6,R],['z',21,-15,6,R],['z',-31,-28,6,R],['a',-16,-12.5,-22,-12.5,R],['a',3.5,-12.8,14,-14.4,R],['a',-16,-28,-24,-28,R],['t',26,-4,'Out With a Bang',R]]}},
-{id:'dellynar',n:7,healers:1,
- most:"Move him out of each set of images, the tank steps the Orb through a group, one wall. 9% at 1:31, before a second one.",
- imp:["Speed is the plan: 9% at 1:31 means three Orbs and only one wall.","Nobody in the way of the Orb: it bursts four times on the whole raid."],
- as:[["Tank","#c69b6d","One Prot Paladin, no swap. Steps 7 to 13 yd so the Orb flies through a group"],["Melee","#fff468","Together on one side of the boss: soak Orbs 2 and 3"],["Ranged, healer","#8788ee","Together ~8 yd out on the other side: soak Orb 1"]],
- enc:[[301,'Arcane Images','0:05, then every ~22 s','Four copies jump onto players. 2 s later each pulses ~1,400 within 8 yd, every 2 s for about 20 s. The tank drags him ~15 yd to a clean spot and the whole raid follows.'],
-  [233,'Arcane Orb','0:20 and 0:41, again after the wall','3.5 s cast at his tank, 4 charges. Each player it passes takes ~900, one charge off, and more damage from the next Orb for 30 s. Four soakers every time, then one burst of ~1,400 on everyone.'],
-  [347,'Runic Tempest','A few seconds after an Orb','One player and everyone within 5 yd take ~450 once. Stay where you are.'],
-  [348,'Inexorable Advance','~0:48, then every ~67 s','He and the images line up on the south side and cross the room in three steps. Everyone runs to the north wall at once, the tank picks him up there and drags him ~10 yd back out.'],
-  [350,'Time Stop','9% health','The raid is stunned, he opens a portal and the fight is won.']],
- fx:["Orb 1 at 0:22 through ranged, Orb 2 at 0:44 and Orb 3 at 1:24 through melee.","One wall, at 0:46.","One Prot Paladin, one healer, no deaths."],
- map:{w:1.36,m:[['b',4,-8,"Del'lynar Songwood"],['r',4,-16,'tank'],['r',-9,-13,'mdps'],['r',-9,-5,'mdps'],['r',-16,-9,'mdps'],['r',17,-13,'rdps'],['r',17,-5,'healer'],['r',24,-9,'rdps'],['a',0,-18,-22,-18,Y],['a',8,-18,30,-18,Y],['t',-25,-22,'Orb 2 and 3',Y],['t',27,-22,'Orb 1',Y],['a',4,-2,4,10,G],['t',4,16,'Images: drag him ~15 yd away',G],['w',46,V],['t',0,29,'Wall: everyone to the north wall',V],['a',-32,20,-32,-38,V],['a',34,20,34,-38,V]]}},
-{id:'sonya',n:8,healers:2,
- most:"One tank, a new clean spot after each dark phase. One healer or Priest stands out alone, so Fan of Knives hits one player. Save Sappers and potions for the Avatar.",
- imp:["She blinks to whoever stands outside melee. With one player out alone, Fan of Knives hit only that one, at 1:12 and 2:52. At 0:21 people stood close by and seven were cut.","Grounding Totem right after each Kick can take Shadow Strike. The Enhancement Shaman's two did, the Resto Shaman's two did not: drop it from the tank's own party.","Mark of the Raven: run the beam away from the raid. At 1:59 it hit six."],
- as:[["Tank","#c69b6d","One Prot Warrior. Shield Block all the time, Shield Wall for the Shadow Strike during the Avatar"],["Enhancement Shaman","#0070dd","Grounding Totem half a second after the Kick lands"],["Resto Druid, Shadow Priest","#8788ee","13+ yd out, each alone: she blinks to one of them"],["Everyone else","#7fe0bf","In melee range, casters too"]],
- enc:[[352,'Forceful Kick','0:16, then after every shadow phase','Knocks the tank back, 1 s later Shadow Strike: ~2,000, and ~1,200 every 2 s for 14 s. A Grounding Totem in the tank\'s party can take it.'],
-  [354,'Fan of Knives','0:21, then ~6 s after a Kick','She blinks to a player outside melee. 1 s later knives hit everyone close and bleed ~1,300 every 3 s for 15 s.'],
-  [282,'Enveloping Shadows','75%, 50% and 25% health','You see only a few yards. ~140 a second on everyone for 22 s. Purple traps root everyone within 2 yd. Everyone comes in and stacks on the tank.'],
-  [355,'Shadow Barrage','Three times in the dark, 6 s apart','She appears next to a player: 3 s cast, ~3,500 within 10 yd and a void zone. Move out together around the traps, come back beside the zone.'],
-  [356,'Mark of the Raven','From ~1:04','A statue casts 3 s at one player, then a beam follows them for 10 s: ~1,700 a second to anyone in it.'],
-  [39,'Avatar of Vengeance','After the 25% shadows','While her copy lives she takes 99% less damage. The same tank holds both on one spot, everyone kills the copy, stuns work. Spirits bolt the closest player until it dies.'],
-  [52,'Assimilate','When the Avatar dies','Sonya is stunned for 10 s and takes 15% more damage.']],
- fx:["Her spots: east, south, south again, then west of the middle for the Avatar. The dark phases came at 0:30, 1:22 and 2:08.","Avatar up from 2:36 to 3:12: everything goes into it, with four Sappers and the second potions.","Then Sonya from 13% to dead in 16 s. Two healers, no deaths."],
- map:{w:1.7857,m:[['b',37,5,'Sonya Darkhallow'],['r',43.5,5,'tank'],['r',34,-1,'mdps'],['r',30.5,4,'mdps'],['r',39.5,-1.5,'mdps'],['r',34.5,11.5,'rdps'],['r',39.5,14,'healer'],['r',26,-13,'healer'],['r',20,15,'rdps'],['l',26,-13,34,1,Y],['l',20,15,32,7,Y],['t',15,-6,'Alone, 13+ yd',Y],['z',10,32,4,G],['z',5,24,4,G],['z',-17,12,4.5,G],['a',33,17,16,29,G],['a',1,21,-11,14.5,G],['t',45,-7,'1',G],['t',17.5,34.5,'2',G],['t',-1.5,28,'3',G],['t',-20,20.5,'4: Avatar',G],['z',-44.7,26.4,3,R],['z',44.7,26.4,3,R],['t',44.7,21,'Statue',R]]}},
-{id:'umbrinoth',n:9,healers:2,
- most:"Park him at the portal that opens next: north, east, west. The tank stands between him and the raid, so every Infernal Slash hits the whole group.",
- imp:["Everyone soaks every Infernal Slash: 8 to 10 players take ~1,100 each instead of one taking ~10,000.","One frag bomb on the Felhunters breaks all four links at once.","Mark of Doom left on for 10 s: ~22,000. The Druid removes the curse, mostly after 2 to 4 seconds."],
- as:[["Tank","#c69b6d","One Guardian Druid. Steps to the raid's side for each Slash, then turns him away again. Moves him to the next portal before it opens"],["Raid","#aad372","One group, 12 to 18 yd from him"],["Mark of Chaos","#ff7c0a","Runs to a corner nobody needs, then back"],["Hunter","#8788ee","Kites the Felguard with Frost Trap and Concussive Shot"]],
- enc:[[368,'Infernal Slash','0:11, then every ~20 s','2 s cast, narrow cone through the whole room, ~10,000 fire split between all hit. Each one makes the next worse. 8 to 10 soaked almost every one.'],
-  [373,'Rain of Chaos','0:30, then every ~31 s','Whole raid for 6 s, ~5,600 each before resistance.'],
-  [370,'Mark of Doom','0:16, then every ~41 s','Curse, often on the tank. ~2,400 within 5 yd when it is removed.'],
-  [369,'Mark of Chaos','Together with Doom','Magic. Where it ends, dispelled or not, an Infernal lands and burns about 10 yd for the rest of the fight. Run out 25+ yd first.'],
-  [375,'Fel Imps','80%, north wall','12 in two waves. Six Sappers and Holy Wrath once all are in, then cleave them on the boss. A nearly dead imp blinks up to 10 yd and explodes for ~3,000 after 1.5 s: step away.'],
-  [380,'Enraged Felguard','60%, east wall','~12,000 a swing and heals from every hit. Here it never landed one: Frost Traps, Bash and Hamstring while it is kited on the east side and everyone kills it. Dead after 37 s.'],
-  [379,'Felhunters','40%, west wall','Four link to him, ~1,400 healing a second each. The Paladin throws a Mithril Frag Bomb 1 to 2 s after the last link and all four break. Then cleave them on the boss.'],
-  [382,'Last 20%','All three at once','He stays at the west wall. Frag bomb on the Felhunters, Frost Traps for the Felguard, everything else into the boss. Cave In at ~14% stuns the raid for 2 s: keep the Felguard far away during its 4 s cast.']],
- fx:["Two healers, one Guardian Druid tank.","Imps at 1:23, Felguard at 2:52, Felhunters at 4:28, all three from 5:35.","The second Felguard is never killed, only trapped and kited. Nobody died before 6:48."],
- map:{w:1.2,m:[['b',-5,-33,'Umbrinoth'],['r',-5,-24,'tank'],['r',-12,-20,'mdps'],['r',2,-20,'mdps'],['r',-5,-17,'mdps'],['r',-15,-13,'rdps'],['r',-9,-11,'healer'],['r',-1,-11,'healer'],['r',5,-13,'rdps'],['r',-5,-5,'rdps'],['z',23,-2,6,G],['z',-29,14,6,G],['a',5,-29,18,-11,G],['a',15,3,-20,12,G],['t',-5,-42,'1: 80% Imps',G],['t',33,8,'2: 60% Felguard',G],['t',-27,25,'3: 40% Felhunters, 20% all three',G],['z',-49,-38,4,R],['z',-44,-24,4,R],['z',-30,-48,4,R],['z',-25,-28,4,R],['z',46,49,4,R],['z',-42,18,3,R],['t',-39,-31,'Infernals',R]]}}];
+const D=[{"id":"ravus","n":6,"fx":["Two rounds of charms, then the bosses are dead at 1:19.","The Hunter was charmed at 1:06 and not broken in time: the only death."]},{"id":"dellynar","n":7,"fx":["Orb 1 at 0:22 through ranged, Orb 2 at 0:44 and Orb 3 at 1:24 through melee.","One wall, at 0:46.","One Prot Paladin, one healer, no deaths."]},{"id":"sonya","n":8,"fx":["Her spots: east, south, south again, then west of the middle for the Avatar. The dark phases came at 0:30, 1:22 and 2:08.","Avatar up from 2:36 to 3:12: everything goes into it, with four Sappers and the second potions.","Then Sonya from 13% to dead in 16 s. Two healers, no deaths."]},{"id":"umbrinoth","n":9,"fx":["Two healers, one Guardian Druid tank.","Imps at 1:23, Felguard at 2:52, Felhunters at 4:28, all three from 5:35.","The second Felguard is never killed, only trapped and kited. Nobody died before 6:48."]}];
 const by=Object.fromEntries(D.map(b=>[b.id,b]));let A=null,jump=null;
 const face=id=>FACE[id==='ravus'?'Ravus':NAME[id]];
-function svg(b){const [pic,v]=PIC[b.id],{w,m}=b.map,H=v,W=v*w,pw=v*2448/1371,u=v/40,f=W/52,e=A.e;
- const P={z:([,x,y,r,c])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-width="${u*.14}" stroke-dasharray="${u*.6} ${u*.45}"/>`,
-  l:([,x1,y1,x2,y2,c])=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="${u*.16}" stroke-dasharray="${u*.6} ${u*.45}"/>`,
-  a:([,x1,y1,x2,y2,c])=>{const a=Math.atan2(y2-y1,x2-x1),h=u*1.1,p=d=>`${(x2-h*Math.cos(a+d)).toFixed(2)} ${(y2-h*Math.sin(a+d)).toFixed(2)}`,d=`M${x1} ${y1}L${x2} ${y2}M${p(.5)}L${x2} ${y2}L${p(-.5)}`;return [['#000',.62],[c,.32]].map(([q,k])=>`<path d="${d}" fill="none" stroke="${q}" stroke-width="${u*k}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')},
-  b:([,x,y,n])=>`<rect x="${x-u*1.75}" y="${y-u*1.75}" width="${u*3.5}" height="${u*3.5}" rx="${u*.3}" fill="#000"/><image href="${FACE[n]}" x="${x-u*1.6}" y="${y-u*1.6}" width="${u*3.2}" height="${u*3.2}"/>`,
-  r:([,x,y,k])=>`<circle cx="${x}" cy="${y}" r="${u*1.25}" fill="#000"/><image href="icons/${k}.svg" x="${x-u*1.12}" y="${y-u*1.12}" width="${u*2.24}" height="${u*2.24}"/>`,
-  w:([,y,c])=>[-2,-1,0,1,2].map(i=>`<rect x="${i*21.7-2}" y="${y-2}" width="4" height="4" rx=".6" fill="${c}" fill-opacity=".85" stroke="#000" stroke-width=".4"/><path d="M${i*21.7} ${y-3.5}V${y-10}m-1.8 2l1.8 -2l1.8 2" fill="none" stroke="${c}" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/>`).join(''),
-  t:([,x,y,s,c])=>`<text x="${x}" y="${y}" font-size="${f}" stroke-width="${u*.3}" style="fill:${c};--pf:${(W/32).toFixed(2)}px">${e(s)}</text>`};
- const ord='zlawrbt';return `<svg viewBox="${-W/2} ${-H/2} ${W} ${H}" role="img" aria-label="Positions for ${e(NAME[b.id])}"><rect x="${-W/2}" y="${-H/2}" width="${W}" height="${H}" fill="#000"/><image href="rp/map/${pic}.jpg" x="${-pw/2}" y="${-v/2}" width="${pw}" height="${v}" style="filter:brightness(1.25)"/>${m.slice().sort((p,q)=>ord.indexOf(p[0])-ord.indexOf(q[0])).map(x=>P[x[0]](x)).join('')}</svg>`}
 function facts(b){const e=A.e;return `<section class="bdf"><span class="rp-hd">Cooldowns in this kill</span><ul class="fx">${(WRITTEN[b.id]===INFO[b.id].r?b.fx:[]).map(x=>`<li>${e(x)}</li>`).join('')}</ul><div class="bdc">${CDS[b.id].map(([h,l])=>l.length?`<div><h4>${h}</h4>${l.map(([i,n,w])=>`<div class="cd"><i style="${A.rpB(i)}"></i><b>${e(n)}</b><span class="w">${w.map(([t,k,l])=>`<span data-tip="${e(l)}">${A.ai(k,l)}${t?A.rpFmt(t):'Pull'}</span>`).join('')}</span></div>`).join('')}</div>`:'').join('')}</div></section>`}
-function boss(b){const e=A.e,id=b.id;return `${A.line?'':`<main class="band"><div class="wrap">
-<div class="bh"><img class="face" src="${face(id)}" alt=""><div class="bc"><div class="bt"><h1>${e(NAME[id])}</h1><span class="k">${A.rpFmt(INFO[id].dur)}</span>${window.GSW(id)}</div><span class="hcn" title="Healers"><b>${b.healers}</b><img src="icons/healer.svg" alt=""><span>healers</span></span></div></div>
-<div class="grid"><figure class="mapf"><div class="mapsvg">${svg(b)}</div></figure>
-<div class="side"><h3>Important</h3><ul class="imp">${b.imp.map(x=>`<li>${e(x)}</li>`).join('')}</ul><h3>Assignments</h3><ul class="as">${b.as.map(([w,c,x])=>`<li style="--c:${c}"><b>${e(w)}</b><span>${e(x)}</span></li>`).join('')}</ul></div></div>
-<section class="encs"><h2>Encounter</h2><div class="enc">${b.enc.map(([i,n,w,x])=>`<div class="ec"><i style="${A.rpB(i)}"></i><h3>${e(n)}</h3><small>${e(w)}</small><p>${e(x)}</p></div>`).join('')}</div></section>
-</div></main>`}<div class="band rpb"><div class="wrap">${A.replayBand({id})}${facts(b)}${A.topLogs({id})}</div></div>`}
-function overview(){const e=A.e;return `<main class="band"><div class="wrap"><h2>Bosses</h2><div class="tl" data-s="E">${D.map(b=>`<div class="tr"><a class="row" href="#${b.id}"><span class="bg" style="background-image:url(${BAN[b.id]})"></span><span class="ni"><span class="n" data-n="${b.n}">${b.n}</span><img class="face" src="${face(b.id)}" alt=""></span><span class="nb" data-n="${b.n}"><span class="nm">${e(NAME[b.id])}</span><span class="sp"></span></span><span class="md">${e(A.line?A.line(b.id):b.most)}</span></a><span class="tws"><span class="kl"><a class="fkl" href="#${b.id}" data-bdj="${b.id}" aria-label="Watch the fastest kill replay">Fastest kill <b>${A.rpFmt(INFO[b.id].dur)}</b></a></span>${A.topWcl(b)}</span></div>`).join('')}</div></div></main>`}
+function boss(b){const id=b.id;return `<div class="band rpb"><div class="wrap">${A.replayBand({id})}${facts(b)}${A.topLogs({id})}</div></div>`}
+function overview(){const e=A.e;return `<main class="band"><div class="wrap"><h2>Bosses</h2><div class="tl" data-s="E">${D.map(b=>`<div class="tr"><a class="row" href="#${b.id}"><span class="bg" style="background-image:url(${BAN[b.id]})"></span><span class="ni"><span class="n" data-n="${b.n}">${b.n}</span><img class="face" src="${face(b.id)}" alt=""></span><span class="nb" data-n="${b.n}"><span class="nm">${e(NAME[b.id])}</span><span class="sp"></span></span><span class="md">${e(A.line(b.id))}</span></a><span class="tws"><span class="kl"><a class="fkl" href="#${b.id}" data-bdj="${b.id}" aria-label="Watch the fastest kill replay">Fastest kill <b>${A.rpFmt(INFO[b.id].dur)}</b></a></span>${A.topWcl(b)}</span></div>`).join('')}</div></div></main>`}
 function setup(){const s=document.createElement('style');s.id='bd-css';s.textContent=CSS;document.head.append(s);
  window.TRI=Object.assign(window.TRI||{},TRI2);
  const o=document.createElement('a');o.className='bdo';o.href='#barrow';o.textContent='Overview';const n=document.createElement('div');n.className='bdn';n.innerHTML=D.map(b=>`<a href="#${b.id}"><b>${b.n}</b>${A.e({ravus:'Ravus & Darlissa',dellynar:"Del'lynar",sonya:'Sonya',umbrinoth:'Umbrinoth'}[b.id])}</a>`).join('');A.nav.append(o,n);document.documentElement.classList.add('bdl');
