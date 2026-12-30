@@ -7,6 +7,8 @@ It keeps the roster and the edited texts. Put it online once, from this folder:
 3. `npx wrangler secret put PASSWORD` and type the password for editors.
 4. Put the address in `docs/config.js`.
 
+To update it with every push, connect the repository in Cloudflare: the Worker, **Settings**, **Builds**, branch `main`, root directory `/server`, deploy command `npx wrangler deploy`.
+
 Editors sign in at the address of the page followed by `#admin`, or with Ctrl+Shift+E.
 
 The boss guides (map, assignments, encounter, notes) are only shown to people who opened the guild's link once in that browser. Admins find it under **Guild link** in the admin column, where **New link** ends the old one. Everything from Warcraft Logs is open to all.
