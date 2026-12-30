@@ -69,7 +69,6 @@ async function checked(log, n) {
   const dd = damage(log, n), all = dd.reduce((s, d) => s + d[1].reduce((a, b) => a + b, 0), 0);
   const t = (await ask('query($code: String, $ids: [Int]) { reportData { report(code: $code) { table(fightIDs: $ids, dataType: DamageDone) } } }', { code: log.code, ids: [log.fid] }))?.reportData?.report?.table?.data?.entries || [];
   const theirs = t.reduce((s, e) => s + (e.total || 0), 0); console.log('  damage', all, 'on Warcraft Logs', theirs, 'players', dd.length, '/', t.length);
-  for (const e of t) { const i = n.n.indexOf(e.name), mine = (dd.find(d => d[0] === i)?.[1] || []).reduce((a, b) => a + b, 0); if (Math.abs(mine - e.total) > e.total * .01) console.log('   ', e.type, 'has', mine, 'instead of', e.total, JSON.stringify((e.abilities || []).slice(0, 12).map(x => [x.name, x.total])), JSON.stringify((e.targets || []).map(x => [x.name, x.total])), JSON.stringify(dd.find(d => d[0] === i)?.[2])); }
   if (theirs && Math.abs(all / theirs - 1) > .05) throw Error('the damage does not match Warcraft Logs'); return dd;
 }
 // A replay is only taken when it has a raid, the boss, movement inside the room and casts

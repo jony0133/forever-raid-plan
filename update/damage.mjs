@@ -1,5 +1,6 @@
 // Who did how much damage in a kill: [[place in the replay's list, [damage in second 0, 1, 2...], [[spell, damage], ...]], ...], the most first.
-// Pets and totems count for their owner, damage to friends does not count, absorbed damage does, as on Warcraft Logs.
+// Pets and totems count for their owner, absorbed damage counts too.
+// Damage to the own raid does not: Warcraft Logs adds what mind-controlled raiders take, so on Ravus it shows about 2% more.
 export function damage({ F, fight, ev }, replay) {
   const at = new Map(), owner = new Map((F.friendlyPets || []).map(p => [p.id, p.petOwner])), name = new Map(F.friendlies.map(p => [p.id, p]));
   for (const p of F.friendlies) { const i = replay.n.findIndex((n, i) => n === p.name && replay.a[i][0] === p.type); if (i >= 0) at.set(p.id, i); }

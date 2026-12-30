@@ -148,7 +148,7 @@ async function rpInit(b){rpStop();const el=document.querySelector(`.rp[data-rp="
   const ld=el.querySelector('.rp-load');anim(ld,[{opacity:1},{opacity:0}],{duration:220,fill:'forwards'});setTimeout(()=>ld.remove(),230);
   const seek=el.querySelector('.rp-seek');
   seek.addEventListener('input',()=>{unc();st.t=seek.value/1000*dur;draw(st)});
-  el.querySelector('.rp-play').addEventListener('click',()=>{unc();if(st.t>=dur-.01)st.t=0;st.play=!st.play;el.classList.toggle('on',st.play);el.querySelector('.rp-play').setAttribute('aria-label',st.play?'Pause':'Play');st.last=performance.now();if(st.play)loop()});
+  el.querySelector('.rp-play').addEventListener('click',()=>{unc();if(st.t>=dur-.01)st.t=0;st.play=!st.play;el.classList.toggle('on',st.play);el.querySelector('.rp-play').setAttribute('aria-label',st.play?'Pause':'Play');st.last=performance.now();rpKick(st);if(st.play)loop()});
   el.querySelector('.rp-spd').addEventListener('click',ev=>{const bt=ev.target.closest('[data-s]');if(!bt)return;st.spd=+bt.dataset.s;el.querySelectorAll('.rp-spd button').forEach(x=>x.setAttribute('aria-pressed',String(x===bt)))});
   el.querySelector('.rp-zm').addEventListener('click',ev=>{const bt=ev.target.closest('[data-z]');if(!bt)return;const z=+bt.dataset.z;if(z)rpZoom(st,z>0?1.4:1/1.4,null);else{const s=st.t*1000/d.dt,bi=st.bosses.find(i=>s>=d.v[i][0]&&s<=d.v[i][1]+.5&&s<st.deadAt[i]);st.camT=bi!=null?rpPos(st,bi,s):st.home.slice();st.spT=st.sp0}rpKick(st)});
   el.querySelector('.rp-zm').addEventListener('click',ev=>{const pn=el.querySelector('.rp-pt'),pb=ev.target.closest('.rp-pb');
