@@ -94,7 +94,7 @@ export default {
     if (path === '/new') {
       if (await many(env.STARTS)) return say({ error: 'slow' }, 429);
       const t = await request.text(); let j = null; if (t.length < 100000) try { j = JSON.parse(t); } catch {}
-      const m = obj(j) ? look(j) : {}; if (!m.name || !str(j.password, 200) || j.password.length < 8) return say({ error: 'not a guild' }, 400);
+      const m = obj(j) ? look(j) : {}; if (!m.name || !str(j.password, 200) || j.password.length < 5) return say({ error: 'not a guild' }, 400);
       if (!(await (await at('count')('/count', { day: Math.floor(now / DAY) })).json()).ok) return say({ error: 'full' }, 429);
       const guild = makeCode(), salt = makeCode(), pass = { salt, hash: await hash(j.password, salt) };
       const state = { v: 1, at: now, blank: true, roster: { title: 'Raid', src: '', slots: [] }, ovr: { 'guild|look': { m } } };

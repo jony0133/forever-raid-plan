@@ -39,12 +39,14 @@ test('only plans are kept, and the last 20', async () => {
 test('guilds of their own', async () => {
   const { env } = setup(), go = async (how, path, body, key, code) => { const r = await worker.fetch(new Request('https://s.example' + path, { method: how, headers: { origin: 'https://a.example', ...(key ? { authorization: 'Bearer ' + key } : {}), ...(code ? { 'x-guild': code } : {}) }, body: body && JSON.stringify(body) }), env); return { s: r.status, ...(await r.json()) }; };
   const m = await go('POST', '/unlock', { password: 'right horse' }); await go('PUT', '/state', { base: 0, roster, ovr }, m.key);
-  for (const bad of [{}, { name: '', password: 'long enough' }, { name: 'A', password: 'short' }, { name: 'x'.repeat(41), password: 'long enough' }]) assert.equal((await go('POST', '/new', bad)).s, 400);
+  for (const bad of [{}, { name: '', password: 'long enough' }, { name: 'A', password: 'four' }, { name: 'x'.repeat(41), password: 'long enough' }]) assert.equal((await go('POST', '/new', bad)).s, 400);
   const a = await go('POST', '/new', { name: ' Alpha ', password: 'alpha pass', crest: 'javascript:1', color: '#a1b2c3' }), b = await go('POST', '/new', { name: 'Beta', password: 'beta pass' }), A = a.state.guild, B = b.state.guild;
   assert.deepEqual(a.state.ovr['guild|look'].m, { name: 'Alpha', crest: '', color: '#a1b2c3' }); assert.equal(a.state.blank, true); assert.match(A, /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/); assert.equal(JSON.stringify(a).includes('hash'), false);
   assert.equal((await go('PUT', '/state', { base: 1, roster: { ...roster, title: 'AA' }, ovr: { 'asg|bandalar': { a: [['raid', 'alpha']] } } }, a.key, A)).v, 2);
   const seen = await go('GET', '/state', null, null, A); assert.equal(seen.ovr['asg|bandalar'].a[0][1], 'alpha'); assert.equal(seen.blank, true); assert.equal(seen.roster, undefined);
   assert.equal((await go('GET', '/state', null, a.key, A)).roster.title, 'AA'); assert.equal((await go('GET', '/state', null, null, B)).v, 1);
+  // names are only names: two guilds may share one
+  const twin = await go('POST', '/new', { name: 'Beta', password: '12345' }); assert.equal(twin.s, 200); assert.notEqual(twin.state.guild, B); assert.equal((await go('GET', '/state', null, b.key, twin.state.guild)).admin, undefined);
   // no key or password opens another guild
   for (const [k, c] of [[a.key, B], [b.key, A], [m.key, A], [a.key, ''], [a.key, m.state.guild]]) { assert.equal((await go('PUT', '/state', { base: 1, roster, ovr }, k, c)).s, 401); assert.equal((await go('POST', '/guild', null, k, c)).s, 401); assert.equal((await go('GET', '/state', null, k, c)).admin, undefined); }
   assert.equal((await go('POST', '/unlock', { password: 'right horse' }, null, A)).s, 401); assert.equal((await go('POST', '/unlock', { password: 'alpha pass' }, null, B)).s, 401); assert.equal((await go('POST', '/unlock', { password: 'alpha pass' })).s, 401);

@@ -705,6 +705,7 @@ body.mp-open #pend{left:calc((100% - min(360px,100vw))/2)}
 .gp .ip-foot{display:flex;flex-wrap:wrap;gap:8px}
 .shot-g{position:absolute;left:12px;top:50%;display:flex;align-items:center;gap:8px;translate:0 -50%;color:#1a1208;font:700 17px/1 "Barlow Condensed","Arial Narrow",sans-serif}.shot-g .crest{width:28px;height:28px}
 .mapf:is([data-map=ravus],[data-map=dellynar],[data-map=sonya],[data-map=umbrinoth]) .mapsvg svg>image:first-child{filter:brightness(1.25)}@media(max-width:700px){.mapf:is([data-map=ravus],[data-map=dellynar],[data-map=sonya],[data-map=umbrinoth]) .mapsvg svg text{font-size:2.1px}}
+.gp-g{display:grid;gap:4px;margin-bottom:22px;padding-bottom:20px;border-bottom:1px solid #262833}.gp-g button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 12px 6px 8px;text-align:left;background:none;border:1px solid transparent}.gp-g button:hover{background:#1d1f27}.gp-g [aria-current]{background:var(--goldbg);border-color:var(--g-line)}.gp-g .crest{width:28px;height:28px;flex:none;object-fit:contain}.gp-g b{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gp-g i{font-style:normal;font-size:12px;color:var(--dim)}.gp-g .add{color:var(--dim)}.gp-g .add:hover{color:var(--ink)}.ghero .gone{margin-top:12px}
 .bh .k.fs::before{content:"Fastest"}.enc .ec[data-ic]{padding-right:62px}.enc .ei{position:absolute;top:13px;right:13px;width:36px;height:36px;border-radius:4px;box-shadow:0 0 0 1px #3a3c48}
 .blank .bh h1{flex:0 1 auto}.blank .bh .gsw{margin-left:auto}
 </style>
@@ -775,7 +776,7 @@ body.mp-open #pend{left:calc((100% - min(360px,100vw))/2)}
   <p id="ed-msg"></p>
 </div>
 <script src="config.js?v=3"></script>
-<script src="start.js?v=4"></script>
+<script src="start.js?v=5"></script>
 <script>(()=>{let t=0;const f=()=>{t=0;const h=innerHeight;let on=false;for(const x of document.querySelectorAll('.topl')){const r=x.getBoundingClientRect();if(r.height&&r.top<h*.6&&r.bottom>h*.3){on=true;break}}document.documentElement.classList.toggle('dusk',on)};addEventListener('scroll',()=>{t||(t=requestAnimationFrame(f))},{passive:true});addEventListener('hashchange',()=>setTimeout(f,80));f()})()</script>
 </body>
 </html>
