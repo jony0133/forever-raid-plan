@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { enough } from '../update/wcl.mjs'; import { join } from '../update/log.mjs'; import { cooldowns } from '../update/barrow.mjs'; import { first, sound, readTop, BOSS } from '../update/run.mjs';
+import { enough } from '../update/wcl.mjs'; import { join } from '../update/log.mjs'; import { cooldowns } from '../update/barrow.mjs'; import { damage } from '../update/damage.mjs'; import { first, sound, readTop, BOSS } from '../update/run.mjs';
 const replay = b => JSON.parse(fs.readFileSync(new URL(`../docs/replay/${b}.json`, import.meta.url)));
 test('both sides of a log become one list without doubles', () => {
   const a = { timestamp: 1, type: 'cast' }, b = { timestamp: 2, type: 'damage' }, c = { timestamp: 3, type: 'cast' };
@@ -12,6 +12,12 @@ test('every boss has a replay, a top list and a fastest kill, and they belong to
   const w = readTop();
   for (const b in BOSS) { const r = replay(b); assert.equal(sound(r, r), '', b); assert.ok(w.TOP1[b].dps.length, b); assert.deepEqual(w.KILLS[b].slice(2), [r.r, r.f, r.dur], b); }
   for (const b in w.COOLDOWNS) assert.deepEqual(cooldowns(replay(b)), w.COOLDOWNS[b], b);
+});
+test('damage goes to the right player and second', () => {
+  const F = { friendlies: ['A', 'B', 'C', 'D', 'E'].map((name, i) => ({ id: i + 1, name, type: 'Mage' })), friendlyPets: [{ id: 9, petOwner: 2 }] }, r = { dur: 2.4, n: ['Boss', 'B', 'A', 'C', 'D', 'E'], a: [['Boss', 'x'], ...Array(5).fill(['Mage', 'Fire'])] };
+  const hit = (s, t, amount, o) => ({ type: 'damage', sourceID: s, timestamp: 1000 + t, amount, targetIsFriendly: false, ability: { name: 'Fireball' }, ...o });
+  const d = damage({ F, fight: { start_time: 1000 }, ev: [hit(1, 100, 50), hit(1, 2350, 5, { absorbed: 5 }), hit(2, 1500, 70), hit(9, 1500, 30), hit(1, 1, 999, { targetIsFriendly: true }), hit(7, 1, 999), hit(3, 0, 3), hit(4, 0, 2), hit(5, 0, 1)] }, r);
+  assert.deepEqual(d.slice(0, 2), [[1, [0, 100, 0], [['Fireball', 70], ['Pet', 30]]], [2, [50, 0, 10], [['Fireball', 60]]]]); assert.equal(d.length, 5);
 });
 test('a broken replay is refused', () => { const r = replay('ravus'); assert.notEqual(sound({ ...r, cs: [] }, r), ''); assert.notEqual(sound({ ...r, a: r.a.slice(0, 5) }, r), ''); });
 test('the update waits when the hourly allowance is nearly used up', () => {
