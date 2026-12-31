@@ -575,13 +575,15 @@ const mineDiff=()=>{try{return localStorage.getItem(LKEY)||'{}'}catch{return '{}
 const hdr=document.querySelector('header');
 const region=()=>{const id=location.hash.slice(1);return bossOf(id)?id:'overview'};
 const SEL='h1,h2,h3,p,li,span,b,i,a,td,th,label,div,button';
+/* what comes from Warcraft Logs is not a text of the guild. It keeps its place in the count, so saved texts stay where they belong */
+const LOGS='.rpb,.topl,.tws';
 function editables(root){
   return [...root.querySelectorAll(SEL)].filter(el=>!el.closest('#edbar,#ip,#pend,nav,form,svg,#ed-open,#imp-open,.tw,.side,.as,.map-ed,#mp,.enc,.mz,.mz-h,.sa,.ra-menu,.rdy,.wfg,.gx,.sbx')&&[...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()));
 }
 const leaf=el=>[...el.childNodes].every(n=>n.nodeType===3);
 function tag(){
   editables(hdr).forEach((el,i)=>el.dataset.ek='h|'+i);
-  editables(view).forEach((el,i)=>{if(!el.closest('.slot'))el.dataset.ek=region()+'|'+i});
+  editables(view).forEach((el,i)=>{if(el.closest('.slot,'+LOGS))delete el.dataset.ek;else el.dataset.ek=region()+'|'+i});
   const a=view.querySelector('.r20 .ros');if(a)view.querySelectorAll('.tens .ros').forEach(b=>{for(const q of ['.gp','.buffs h3','.bf .ck','.bf>span:last-child']){const x=a.querySelectorAll(q);b.querySelectorAll(q).forEach((y,i)=>{const k=x[i]&&x[i].dataset.ek;if(k)y.dataset.ek=k;else delete y.dataset.ek})}});
 }
 const ffv=f=>f?'"'+f+'",sans-serif':'';
