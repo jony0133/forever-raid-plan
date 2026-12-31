@@ -16,7 +16,8 @@
   addEventListener('hashchange', () => { if (link()) location.reload(); });
   const asked = new URLSearchParams(location.search).get('g'), code = ok(asked) ? asked : get('raid-plan-guild'), key = (code && keys[room(code)]) || keys.first || '';
   const G = window.GUILD = { code, key, room,
-    url: () => location.origin + location.pathname + '?g=' + G.code,
+    // the server's own address for the guild: chats show its name and emblem, and it leads here
+    url(name) { const s = (name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'guild', h = location.hash.slice(1); return window.SERVER ? window.SERVER.replace(/\/$/, '') + '/' + s + '/' + G.code + (/^[a-z][a-z0-9-]*$/.test(h) && !/^(overview|roster|admin)$/.test(h) ? '/' + h : '') : location.origin + location.pathname + '?g=' + G.code; },
     keep(code, key) { if (key) { for (const k in keys) if (keys[k] === key) delete keys[k]; keys[room(code)] = key; put('raid-plan-keys', JSON.stringify(keys)); G.key = key; } G.code = code; put('raid-plan-guild', code); address(code); const g = list.find(g => room(g.code) === room(code)); if (g && g.code !== code) { g.code = code; listed(); } },
     list: () => list.map(g => ({ ...g, on: !!G.code && room(g.code) === room(G.code), officer: !!keys[room(g.code)] })),
     note(m) { if (!G.code) return; const i = list.findIndex(g => room(g.code) === room(G.code)), g = { code: G.code, name: m.name, crest: m.crest, color: m.color }; i < 0 ? list.unshift(g) : list[i] = g; list = list.slice(0, 60); listed(); },

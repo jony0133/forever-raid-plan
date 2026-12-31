@@ -6,6 +6,8 @@
 //   POST /guild   with a key: a new code, the old one ends
 //   POST /unlock  { password } -> { key, state }
 //   PUT  /state   { base, roster, ovr } -> { v }, or 409 with the newer state when somebody saved in between
+//   GET  /the-guild/<code>/<boss>   the link to share: chats read the guild's name and emblem here, people go on to the page
+//   GET  /<code>/emblem             the guild's picture
 const DAY = 86400e3, KEY_DAYS = 90, MAX = 900000, KEEP = 20, NEW_A_DAY = 200;
 const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const sign = async (secret, text) => hex(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), enc.encode(text)));
@@ -76,10 +78,32 @@ export class Plan {
   }
 }
 
+// The link to share. A chat reads this page for its preview and stops, a browser goes on to the real one.
+const CODE = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', SHARE = new RegExp(`^/[^/]{1,80}/(${CODE})(?:/([a-z][a-z0-9-]{0,40}))?/?$`), EMBLEM = new RegExp(`^/(${CODE})/emblem$`);
+const safe = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), named = p => p.split('-').map(w => /^(the|of|and)$/.test(w) ? w : w[0].toUpperCase() + w.slice(1)).join(' ').replace(/^the/, 'The');
+export function preview(m, to, spot, image) {
+  const title = m.name + (spot ? ': ' + named(spot.replace(/^playable-test-?/, 'practice-').replace(/-+$/, '')) : ''), t = safe(title), u = safe(to);
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${t}</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width"><meta name="theme-color" content="${m.color || '#f1d589'}"><meta property="og:type" content="website"><meta property="og:site_name" content="Forever raid plan &amp; play test"><meta property="og:title" content="${t}">${image ? `<meta property="og:image" content="${safe(image)}">` : ''}<meta name="twitter:card" content="summary"><meta http-equiv="refresh" content="0;url=${u}"><style>html{background:#0b0b0e}a{color:#f1d589;font:16px sans-serif}</style></head><body><a href="${u}">${t}</a></body></html>`;
+}
+
 const caller = r => { const ip = r.headers.get('cf-connecting-ip') || ''; return ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip; };
+const planOf = (env, name) => async path => (await env.PLAN.get(env.PLAN.idFromName(name)).fetch('https://plan' + path, { method: 'GET' })).json();
+async function shared(request, env) {
+  const { origin, pathname } = new URL(request.url), a = SHARE.exec(pathname), b = EMBLEM.exec(pathname), code = (a || b || [])[1]; if (!code) return null;
+  let plan = planOf(env, 'g:' + room(code)), known = (await plan('/who')).guild; if (!known) { plan = planOf(env, 'main'); known = (await plan('/guild')).guild; }
+  const s = known && same(known, code) ? await plan('/') : null, m = look(((s && s.ovr || {})['guild|look'] || {}).m || {});
+  const head = { 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' }, body = x => request.method === 'HEAD' ? null : x;
+  if (b) {
+    if (!m.crest) return new Response(null, { status: 404, headers: head }); const [, kind, data] = /^data:([^;]+);base64,(.*)$/.exec(m.crest);
+    return new Response(body(Uint8Array.from(atob(data), c => c.charCodeAt(0))), { headers: { ...head, 'content-type': kind, 'cache-control': 'public, max-age=86400' } });
+  }
+  const to = env.PAGE + '?g=' + code + (a[2] ? '#' + a[2] : ''); if (!m.name) return new Response(null, { status: 302, headers: { ...head, location: to } });
+  return new Response(body(preview(m, to, a[2] === 'overview' ? '' : a[2], m.crest && `${origin}/${code}/emblem?v=${s.v}`)), { headers: { ...head, 'content-type': 'text/html; charset=utf-8', 'referrer-policy': 'no-referrer' } });
+}
 const HOW = { '/state': ['GET', 'PUT'], '/unlock': ['POST'], '/guild': ['POST'], '/new': ['POST'] };
 export default {
   async fetch(request, env) {
+    const share = /^(GET|HEAD)$/.test(request.method) && env.PAGE && await shared(request, env); if (share) return share;
     const origin = request.headers.get('origin') || '', ours = env.SITES.split(' ').includes(origin);
     const head = { 'cache-control': 'no-store', vary: 'origin', 'x-content-type-options': 'nosniff', ...(ours ? { 'access-control-allow-origin': origin } : {}) };
     const say = (body, status = 200) => Response.json(body, { status, headers: head }), path = new URL(request.url).pathname, how = request.method;

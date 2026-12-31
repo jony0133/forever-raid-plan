@@ -776,7 +776,7 @@ body.mp-open #pend{left:calc((100% - min(360px,100vw))/2)}
   <p id="ed-msg"></p>
 </div>
 <script src="config.js?v=3"></script>
-<script src="start.js?v=5"></script>
+<script src="start.js?v=6"></script>
 <script>(()=>{let t=0;const f=()=>{t=0;const h=innerHeight;let on=false;for(const x of document.querySelectorAll('.topl')){const r=x.getBoundingClientRect();if(r.height&&r.top<h*.6&&r.bottom>h*.3){on=true;break}}document.documentElement.classList.toggle('dusk',on)};addEventListener('scroll',()=>{t||(t=requestAnimationFrame(f))},{passive:true});addEventListener('hashchange',()=>setTimeout(f,80));f()})()</script>
 </body>
 </html>
