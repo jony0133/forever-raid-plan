@@ -15,7 +15,7 @@ A raid plan for WoW Forever: the bosses of Hyjal Summit and the last four of Bar
 
 ## Logs update themselves
 
-Every morning, and whenever someone with write access starts **Actions > Update logs > Run workflow**, GitHub asks Warcraft Logs for the best log of every spec and the fastest kill of every boss. Replays, consumables, damage taken and cooldowns follow the new kill. Whatever cannot be read keeps its old version, and the run then shows as failed with the reason.
+Every 6 hours, and whenever someone with write access starts **Actions > Update logs > Run workflow**, GitHub asks Warcraft Logs for the best log of every spec and the fastest kill of every boss. Replays, consumables, damage taken and cooldowns follow the new kill. Whatever cannot be read keeps its old version, and the run then shows as failed with the reason.
 
 A full update takes one to two hours, because a key may only ask for 250 ranking lists an hour and the update waits for the next hour. Naming single bosses under **Run workflow** is quicker.
 

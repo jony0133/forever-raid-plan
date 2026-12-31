@@ -1,4 +1,4 @@
-// The daily run: the best log of every spec and the fastest kill of every boss, straight into docs/.
+// The run every 6 hours: the best log of every spec and the fastest kill of every boss, straight into docs/.
 //   node update/run.mjs [boss ...]      only these bosses when some are named; with "replays" only the fastest kills, not the ranking lists
 import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
 import { login, ask, points, room, count } from './wcl.mjs'; import { readKill, lines } from './log.mjs'; import { hyjal, dress } from './hyjal.mjs'; import { barrow, cooldowns } from './barrow.mjs'; import { damage } from './damage.mjs';
