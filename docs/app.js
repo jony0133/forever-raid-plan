@@ -44,7 +44,7 @@ const planned=id=>sideList(id).some(x=>x.t||(x.items||[]).some(t=>t))||asgList(i
 function boss(b){
   const h=b.hp30&&b.hp30.txt?` · Death Wish at ${e(b.hp30.txt)}`:'';
   return `<main class="band"><div class="wrap">
-  <div class="bh"><img class="face" src="boss/${b.id}.jpg" alt=""><div class="bc"><div class="bt"><h1>${e(b.name)}</h1>${BLANK?'':b.bd?`<span class="k gx fs">${rpFmt((window.KILLS[b.id]||[])[4]||0)}</span>`:`<span class="k">${e(b.kill)}</span><span class="lk">(2m cds on pull${h})</span>`}${!BLANK&&WFG[b.id]?`<a class="wfg" href="https://wowfguides.com/hyjal-summit/${WFG[b.id]}/" target="_blank" rel="noopener">Dad guide<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>`:''}${b.bd||b.id==='bandalar'?GSW(b.id):''}</div>${BLANK?'':`<span class="hcn" title="Healers"><b>${HEALERS[b.id]||4}</b><img src="icons/healer.svg" alt=""><span>healers</span></span>`}</div></div>${GUEST?hero(b)+'</div></main>'+(b.bd?'<div class="bdx sbx"></div>':lowBand(b)):`
+  <div class="bh"><img class="face" src="boss/${b.id}.jpg" alt=""><div class="bc"><div class="bt"><h1>${e(b.name)}</h1>${BLANK?'':b.bd?`<span class="k gx fs">${rpFmt((window.KILLS[b.id]||[])[4]||0)}</span>`:`<span class="k">${e(b.kill)}</span><span class="lk">(2m cds on pull${h})</span>`}${!BLANK&&WFG[b.id]?`<a class="wfg" href="https://wowfguides.com/hyjal-summit/${WFG[b.id]}/" target="_blank" rel="noopener">Dad guide<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>`:''}${window.SERVER&&GUILD.code&&look().name?'<button type="button" class="cpl gx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.700 0l3.500-3.500a4 4 0 0 0-5.700-5.700L12 6.300M14 10a4 4 0 0 0-5.700 0l-3.500 3.500a4 4 0 0 0 5.700 5.700L12 17.700"/></svg><span>Copy link</span></button>':''}${b.bd||b.id==='bandalar'?GSW(b.id):''}</div>${BLANK?'':`<span class="hcn" title="Healers"><b>${HEALERS[b.id]||4}</b><img src="icons/healer.svg" alt=""><span>healers</span></span>`}</div></div>${GUEST?hero(b)+'</div></main>'+(b.bd?'<div class="bdx sbx"></div>':lowBand(b)):`
   <div class="grid">
     <figure class="mapf" data-map="${b.id}"><button type="button" class="rdy${isReady(b.id)?' on':''}" data-rdy="${b.id}" aria-pressed="${isReady(b.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Ready for raid</span></button><div class="mapsvg">${renderMap(b.id,-1)}</div><button type="button" class="map-ed" data-map="${b.id}">Edit map</button><div class="mz" role="group" aria-label="Map zoom"><button type="button" data-z="-1" aria-label="Zoom out">−</button><span class="mz-l">100%</span><button type="button" data-z="1" aria-label="Zoom in">+</button><button type="button" data-z="0" aria-label="Reset zoom" title="Reset">⟲</button></div><span class="mz-h" aria-hidden="true">Ctrl + scroll to zoom · drag empty map to pan</span></figure>
     <div class="side" data-side="${b.id}">${sideHtml(b.id)}</div>
@@ -90,6 +90,11 @@ const rpCol=(a)=>a[0]==='Boss'?'#ff5a4e':a[0]==='NPC'?'#d9826f':(CLS[a[0].toLowe
 const RPM=['','star','circle','diamond','triangle','moon','square','cross','skull'];
 const rpHost=a=>a[0]==='Boss'||a[0]==='NPC';
 const rpWho=(st,tg)=>{const d=st.d;if(!st.tk&&d.tk)st.tk=new Map(d.tk.map((i,k)=>[i,k?'OT':'MT']));if(!st.tk){const pw=[],pp=[];d.a.forEach((a,i)=>{if(a[1]==='Protection')(a[0]==='Warrior'?pw:pp).push(i)});st.tk=new Map();if(pw.length)st.tk.set(pw[0],'MT');pw.slice(1).concat(pp).forEach(i=>st.tk.set(i,'OT'))}if(tg<0||rpHost(d.a[tg]))return 'Raid';return st.tk.get(tg)||e(st.nmOf(tg))};
+/* the cast bar of one of them: fills while casting, empties while channelling, turns red when stopped */
+function rpCast(st,n,i){const A=i>=0?st.cbA[i]:[],t=st.t*10;let j=rpLast(A,t),x=A[j];if(x&&t>x[1]+(x[4]===2?0:3))x=null;const k=x?i+'.'+j:'';
+  if(n.dataset.k!==k){n.dataset.k=k;n.classList.toggle('on',!!x);if(x){const a=st.d.ab[x[3]]||['',null];n.children[0].innerHTML=a[1]==null?'':rpAb(a,a[0]);rpTx(n.querySelector('span'),a[0])}}
+  if(!x)return;const full=(x[5]||x[1])-x[0],p=Math.min(t,x[1])-x[0],off=t>=x[1];n.classList.toggle('no',off&&!x[4]);n.classList.toggle('ok',off&&x[4]===1);
+  rpBar(n.querySelector('u'),Math.round(1e3*(x[4]===2?1-p/full:p/full))/10);rpTx(n.querySelector('em'),off?(x[4]?'':'Stopped'):Math.max(0,(full-p)/10).toFixed(1))}
 const rpLast=(A,t)=>{let lo=0,hi=A.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(A[m][0]<=t){r=m;lo=m+1}else hi=m-1}return r};
 const rpX=n=>`background:#000 url(icons/x/${n}.jpg) center/112% no-repeat`; // an icon that came with newer logs
 const rpB=n=>{if(typeof n==='string')return rpX(n);const s=n>335,r=s?5:28,i=s?n-336:n;return `background:#000 ${s?'var(--bdi)':'url(icons/abilities.jpg?v=4)'} ${(i%12*100/11).toFixed(3)}% ${(Math.floor(i/12)*100/(r-1)).toFixed(3)}%/1200% ${r*100}% no-repeat`};
@@ -133,7 +138,7 @@ async function rpInit(b){rpStop();const el=document.querySelector(`.rp[data-rp="
   const unc=()=>{RPSEEN.add(b.id);const c=el.querySelector('.rp-cover');if(c&&!c.dataset.out){c.dataset.out=1;anim(c,[{opacity:1},{opacity:0}],{duration:250,easing:'ease-out'}).then(()=>c.remove())}};
   if(cov){cov.addEventListener('click',()=>{unc();if(!st.play)el.querySelector('.rp-play').click()});cov.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();cov.click()}})}
   st.nmOf=i=>d.n&&d.n[i]?d.n[i]:(d.a[i][1]||d.a[i][0]);
-  const per=()=>d.a.map(()=>[]);st.tgA=per();(d.tg||[]).forEach(x=>st.tgA[x[1]].push([x[0],x[2]]));st.csA=per();(d.cs||[]).forEach(x=>st.csA[x[1]].push([x[0],x[2],x[3]]));st.mkA=per();(d.mk||[]).forEach(x=>st.mkA[x[1]].push([x[0],x[2]]));
+  const per=()=>d.a.map(()=>[]);st.tgA=per();(d.tg||[]).forEach(x=>st.tgA[x[1]].push([x[0],x[2]]));st.cbA=per();(d.cb||[]).forEach(x=>st.cbA[x[2]].push(x));st.csA=per();(d.cs||[]).forEach(x=>st.csA[x[1]].push([x[0],x[2],x[3]]));st.mkA=per();(d.mk||[]).forEach(x=>st.mkA[x[1]].push([x[0],x[2]]));
   d.a.forEach((a,i)=>{if(!rpHost(a))return;const A=st.tgA[i],B=[],w=[];for(const x of A){w.push(x);while(w[0][0]<x[0]-40)w.shift();const cur=B.length?B[B.length-1][1]:-2,c={};let best=x[1],bn=0;for(const y of w){const n=c[y[1]]=(c[y[1]]||0)+1;if(n>bn||(n===bn&&y[1]===cur)){bn=n;best=y[1]}}if(best!==cur)B.push([x[0],best])}st.tgA[i]=B});
   st.bfA=per();(d.bf||[]).forEach(([s,e2,i,g])=>st.bfA[i].push([s,e2,g]));
   st.fr=d.a.map((a,i)=>i).filter(i=>!rpHost(d.a[i]));
@@ -237,13 +242,14 @@ function draw(st){const d=st.d;if(!d||!st.W)return;mtDraw(st);const c=st.ctx,dpr
   // unit frames for the selected player: player, target of target, target
   const uf=st.el.querySelector('.rp-uf');
   if(sel>=0){const tt=stg>=0?rpTg(st,stg):-1,col=i=>rpHost(d.a[i])?'#8e1b12':rpCol(d.a[i]);
-    if(!uf.firstElementChild){const U='<div class="uf-u"><div class="uf-ic"></div><div class="uf-b"><div class="uf-n"><i></i><span></span></div><div class="uf-h"></div></div></div>';uf.innerHTML=U+U+'<div class="uf-tt" aria-label="Target of target"></div>'}
+    if(!uf.firstElementChild){const CB='<div class="uf-cb gx"><s></s><div><u></u><span></span><em></em></div></div>',U='<div class="uf-u"><div class="uf-ic"></div><div class="uf-b">'+CB+'<div class="uf-n"><i></i><span></span></div><div class="uf-h"></div></div></div>';uf.innerHTML=U+U+'<div class="uf-tt" aria-label="Target of target"></div>'+CB}
     const [pu,tu,tb]=uf.children;tu.classList.add('tg');
     for(const [u,i] of [[pu,sel],[tu,stg]])if(u.dataset.i!==String(i)){u.dataset.i=i;u.classList.toggle('none',i<0);u.classList.toggle('lt',i>=0&&/^(Priest|Rogue)$/.test(d.a[i][0]));u.style.setProperty('--c',i>=0?col(i):'#2a2c34');u.querySelector('.uf-n span').textContent=i>=0?st.nmOf(i):'No target';const ic=u.querySelector('.uf-ic');ic.dataset.k='';ic.innerHTML='';if(i<0){rpBar(u.querySelector('.uf-n i'),0);u.querySelector('.uf-h').textContent=''}}
     {const k=stg>=0&&tt>=0?tt:-1;if(tb.dataset.i!==String(k)){tb.dataset.i=k;tb.classList.toggle('none',k<0);if(k>=0){tb.style.setProperty('--c',col(k));tb.classList.toggle('lt',/^(Priest|Rogue)$/.test(d.a[k][0]));tb.textContent=st.nmOf(k)}}}
     for(const u of [pu,tu]){const i=+u.dataset.i;if(i<0)continue;const al=alive(i),p=al?d.hp[i][si]*5:0,mh=d.mh?d.mh[i]:0;rpBar(u.querySelector('.uf-n i'),p);rpTx(u.querySelector('.uf-h'),al?(mh?rpK(mh*p/100)+' - ':'')+p+'%':'Dead');if(u===tu||rpHost(d.a[i]))continue;
       const cs=st.csA[i],j=rpLast(cs,t10),rec=[];for(let q=j;q>=0&&rec.length<2&&cs[q][0]>t10-120;q--)rec.push(cs[q]);
       const ic=u.querySelector('.uf-ic'),ck=rec.map(x=>x[0]+'.'+x[2]).join();if(ic.dataset.k!==ck){const fresh=rec[0]&&(ic.dataset.k||'').split(',')[0]!==rec[0][0]+'.'+rec[0][2];ic.dataset.k=ck;ic.innerHTML=rec.slice().reverse().map(x=>{const a=d.ab&&d.ab[x[2]];return a?rpAb(a,a[0]+' · '+rpFmt(x[0]/10)):''}).join('');if(fresh&&ic.lastElementChild)anim(ic.lastElementChild,[{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'})}}
+    rpCast(st,pu.querySelector('.uf-cb'),sel);rpCast(st,tu.querySelector('.uf-cb'),stg);rpCast(st,uf.children[3],+tb.dataset.i);
     if(uf.hidden){uf.hidden=false;anim(uf,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:200,easing:'ease-out'})}}
   else if(!uf.hidden)uf.hidden=true;
   // item effect buffs on the selected player
@@ -1126,6 +1132,8 @@ function show(o){
   pending();
 }
 let RPJ=null;
+/* copies the address that shows the guild's name and the boss in a chat */
+document.addEventListener('click',async ev=>{const b=ev.target.closest&&ev.target.closest('.cpl');if(!b)return;const u=GUILD.url(look().name),s=b.querySelector('span');let ok=true;try{await navigator.clipboard.writeText(u)}catch{const i=document.createElement('input');i.value=u;document.body.append(i);i.select();ok=document.execCommand('copy');i.remove()}s.textContent=ok?'Copied':'Not copied';b.classList.toggle('on',ok);clearTimeout(b._t);b._t=setTimeout(()=>{s.textContent='Copy link';b.classList.remove('on')},1600)});
 document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a[data-rpj]');if(!a||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.button)return;ev.preventDefault();RPJ=a.dataset.rpj;location.hash=RPJ});
 addEventListener('hashchange',()=>show());
 document.addEventListener('keydown',ev=>{if((ev.key!=='ArrowLeft'&&ev.key!=='ArrowRight')||location.hash==='#roster'||location.hash.startsWith('#playable-test')||ev.ctrlKey||ev.metaKey||ev.altKey||ev.shiftKey||ev.defaultPrevented)return;

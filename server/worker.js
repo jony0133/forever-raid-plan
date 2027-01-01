@@ -81,9 +81,12 @@ export class Plan {
 // The link to share. A chat reads this page for its preview and stops, a browser goes on to the real one.
 const CODE = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', SHARE = new RegExp(`^/[^/]{1,80}/(${CODE})(?:/([a-z][a-z0-9-]{0,40}))?/?$`), EMBLEM = new RegExp(`^/(${CODE})/emblem$`);
 const safe = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), named = p => p.split('-').map(w => /^(the|of|and)$/.test(w) ? w : w[0].toUpperCase() + w.slice(1)).join(' ').replace(/^the/, 'The');
-export function preview(m, to, spot, image) {
-  const title = m.name + (spot ? ': ' + named(spot.replace(/^playable-test-?/, 'practice-').replace(/-+$/, '')) : ''), t = safe(title), u = safe(to);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${t}</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width"><meta name="theme-color" content="${m.color || '#f1d589'}"><meta property="og:type" content="website"><meta property="og:site_name" content="Forever raid plan &amp; play test"><meta property="og:title" content="${t}">${image ? `<meta property="og:image" content="${safe(image)}">` : ''}<meta name="twitter:card" content="summary"><meta http-equiv="refresh" content="0;url=${u}"><style>html{background:#0b0b0e}a{color:#f1d589;font:16px sans-serif}</style></head><body><a href="${u}">${t}</a></body></html>`;
+// The bosses, each with its picture in docs/card
+const BOSS = { bandalar: 'Bandalar', 'old-gloomlurker': 'Old Gloomlurker', gharalis: 'Gharalis the Abyssal', kathris: 'Kathris the Haunted', 'ancient-of-decay': 'Ancient of Decay', 'time-lost-battalion': 'Time-Lost Battalion', sylvestris: 'Sylvestris & Stormwraith', 'anara-chillwind': 'Anara Chillwind', 'elder-minderel': 'Elder Minderel', 'tracker-stillwind': 'Tracker Stillwind', council: 'Council of Thorns', nythus: 'Nythus the Dreambound', 'the-wild-king': 'The Wild King', barrow: 'Barrow Deeps', ravus: 'Ravus and Darlissa', dellynar: "Del'lynar Songwood", sonya: 'Sonya Darkhallow', umbrinoth: 'Umbrinoth' };
+export function preview(m, to, spot, image, page) {
+  const play = /^playable-test-?(.*)$/.exec(spot), id = play ? play[1] || 'bandalar' : spot, boss = BOSS[id], what = (boss || (/dummy$/.test(id) ? 'Target Dummy' : id && named(id.replace(/-+$/, '')))) + (play ? ' practice fight' : '');
+  const t = safe((spot ? what + ' | ' : '') + m.name), u = safe(to); if (boss) image = page + 'card/' + id + '.jpg';
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${t}</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width"><meta name="theme-color" content="${m.color || '#f1d589'}"><meta property="og:type" content="website"><meta property="og:site_name" content="Forever raid plan &amp; play test"><meta property="og:title" content="${t}">${image ? `<meta property="og:image" content="${safe(image)}">` : ''}${boss ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' : ''}<meta name="twitter:card" content="${boss ? 'summary_large_image' : 'summary'}"><meta http-equiv="refresh" content="0;url=${u}"><style>html{background:#0b0b0e}a{color:#f1d589;font:16px sans-serif}</style></head><body><a href="${u}">${t}</a></body></html>`;
 }
 
 const caller = r => { const ip = r.headers.get('cf-connecting-ip') || ''; return ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip; };
@@ -98,7 +101,7 @@ async function shared(request, env) {
     return new Response(body(Uint8Array.from(atob(data), c => c.charCodeAt(0))), { headers: { ...head, 'content-type': kind, 'cache-control': 'public, max-age=86400' } });
   }
   const to = env.PAGE + '?g=' + code + (a[2] ? '#' + a[2] : ''); if (!m.name) return new Response(null, { status: 302, headers: { ...head, location: to } });
-  return new Response(body(preview(m, to, a[2] === 'overview' ? '' : a[2], m.crest && `${origin}/${code}/emblem?v=${s.v}`)), { headers: { ...head, 'content-type': 'text/html; charset=utf-8', 'referrer-policy': 'no-referrer' } });
+  return new Response(body(preview(m, to, a[2] === 'overview' ? '' : a[2], m.crest && `${origin}/${code}/emblem?v=${s.v}`, env.PAGE)), { headers: { ...head, 'content-type': 'text/html; charset=utf-8', 'referrer-policy': 'no-referrer' } });
 }
 const HOW = { '/state': ['GET', 'PUT'], '/unlock': ['POST'], '/guild': ['POST'], '/new': ['POST'] };
 export default {

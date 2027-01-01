@@ -1,7 +1,7 @@
 // The run every 6 hours: the best log of every spec and the fastest kill of every boss, straight into docs/.
 //   node update/run.mjs [boss ...]      only these bosses when some are named; with "replays" only the fastest kills, not the ranking lists
 import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
-import { login, ask, points, room, count } from './wcl.mjs'; import { readKill, lines } from './log.mjs'; import { hyjal, dress } from './hyjal.mjs'; import { barrow, cooldowns } from './barrow.mjs'; import { damage } from './damage.mjs';
+import { login, ask, points, room, count } from './wcl.mjs'; import { readKill, lines } from './log.mjs'; import { hyjal, dress } from './hyjal.mjs'; import { barrow, cooldowns } from './barrow.mjs'; import { damage } from './damage.mjs'; import { casts } from './casts.mjs';
 const at = p => fileURLToPath(new URL('../' + p, import.meta.url)), json = p => JSON.parse(fs.readFileSync(at(p), 'utf8'));
 export const BOSS = { bandalar: 3337, 'old-gloomlurker': 3338, gharalis: 3345, kathris: 3346, 'ancient-of-decay': 3344, 'time-lost-battalion': 3339, sylvestris: 3340, 'anara-chillwind': 3341, 'elder-minderel': 3342, 'tracker-stillwind': 3343, council: 3347, nythus: 3348, 'the-wild-king': 3349, ravus: 3485, dellynar: 3487, sonya: 3490, umbrinoth: 3488 };
 const DEEP = new Set(['ravus', 'dellynar', 'sonya', 'umbrinoth']);
@@ -55,12 +55,14 @@ const said = x => '(' + JSON.stringify(x ?? null).slice(0, 300) + ')';
 async function fastest(id, enc, { KILLS: kills, COOLDOWNS: cds }) {
   const e = (await ask(`{ worldData { encounter(id: ${enc}) { fightRankings(metric: speed, ${raid(id)}) } } }`))?.worldData?.encounter?.fightRankings;
   const x = (e?.rankings || []).find(x => x?.report?.code); if (!x) throw Error('no fastest kill came back ' + said(e));
-  const old = json(`docs/replay/${id}.json`); if (old.r === x.report.code && old.f === x.report.fightID && old.dd) return false;
+  const old = json(`docs/replay/${id}.json`), same = old.r === x.report.code && old.f === x.report.fightID;
+  // a replay from before the damage meter or the cast bars
+  if (!old.dd || !old.cb) try { const log = await readKill(old.r, old.f); old.dd ||= await checked(log, old); old.cb = casts(log, old, spr); console.log('  casts', old.cb.length); fs.writeFileSync(at(`docs/replay/${id}.json`), JSON.stringify(old)); } catch (e) { if (e.limit || same) throw e; console.log('  the old replay stays as it is:', e.message); }
+  if (same) return false;
   const log = await readKill(x.report.code, x.report.fightID); if (log.fight.boss !== enc) throw Error('the log is of another boss');
-  if (old.r === x.report.code && old.f === x.report.fightID) { old.dd = await checked(log, old); fs.writeFileSync(at(`docs/replay/${id}.json`), JSON.stringify(old)); return false; } // a replay from before the damage meter
   let n; if (DEEP.has(id)) n = barrow(id, lines(log), { has, spr }); else { n = dress(hyjal({ ...log, M: json('update/maps.json')[id] }), { has, spr }); n.room = old.room; }
   const why = sound(n, old); if (why) throw Error('the new replay looks wrong (' + why + '), the old one stays');
-  n.dd = await checked(log, n);
+  n.dd = await checked(log, n); n.cb = casts(log, n, spr);
   fs.writeFileSync(at(`docs/replay/${id}.json`), JSON.stringify(n));
   const g = log.guild || [x.guild?.name || '', x.guild?.faction === 1 ? 1 : 0]; kills[id] = [...g, n.r, n.f, n.dur]; if (DEEP.has(id)) cds[id] = cooldowns(n); return true;
 }

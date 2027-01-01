@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { enough } from '../update/wcl.mjs'; import { join } from '../update/log.mjs'; import { cooldowns } from '../update/barrow.mjs'; import { damage } from '../update/damage.mjs'; import { first, sound, readTop, BOSS } from '../update/run.mjs';
+import { enough } from '../update/wcl.mjs'; import { join } from '../update/log.mjs'; import { cooldowns } from '../update/barrow.mjs'; import { damage } from '../update/damage.mjs'; import { casts } from '../update/casts.mjs'; import { first, sound, readTop, BOSS } from '../update/run.mjs';
 const replay = b => JSON.parse(fs.readFileSync(new URL(`../docs/replay/${b}.json`, import.meta.url)));
 test('both sides of a log become one list without doubles', () => {
   const a = { timestamp: 1, type: 'cast' }, b = { timestamp: 2, type: 'damage' }, c = { timestamp: 3, type: 'cast' };
@@ -23,4 +23,11 @@ test('a broken replay is refused', () => { const r = replay('ravus'); assert.not
 test('the update waits when the hourly allowance is nearly used up', () => {
   const p = { limitPerHour: 1000, pointsSpentThisHour: 100, databaseLimitPerHour: 250, databasePointsSpentThisHour: 100 };
   assert.ok(enough(p, 30, 120)); assert.ok(!enough({ ...p, databasePointsSpentThisHour: 230 }, 30, 120)); assert.ok(!enough({ ...p, pointsSpentThisHour: 900 }, 30, 120));
+});
+
+test('cast bars: landed, stopped, kicked, channelled', () => {
+  const E = (t, type, s, guid, name, x = {}) => ({ timestamp: 1000 + t, type, sourceID: s, sourceIsFriendly: s !== 9, ability: { guid, name, abilityIcon: 'i.jpg' }, ...x });
+  const ev = [E(0, 'begincast', 9, 5, 'Chaos'), E(2000, 'cast', 9, 5, 'Chaos'), E(3000, 'begincast', 9, 5, 'Chaos'), E(4000, 'begincast', 1, 7, 'Bolt'), E(4500, 'interrupt', 1, 8, 'Kick', { targetID: 9 }), E(6500, 'cast', 1, 7, 'Bolt'), E(7000, 'begincast', 1, 7, 'Bolt'), E(8000, 'begincast', 1, 7, 'Bolt'), E(10500, 'cast', 1, 7, 'Bolt'), E(11000, 'cast', 1, 6, 'Mind Flay'), E(12500, 'removedebuff', 1, 6, 'Mind Flay', { targetID: 9 }), E(13000, 'begincast', 1, 7, 'Bolt')];
+  const r = { dur: 20, ab: {}, cs: [[20, 1, -1, 5], [65, 0, 1, 7], [105, 0, 1, 7], [110, 0, 1, 6]] };
+  assert.deepEqual(casts({ fight: { start_time: 1000 }, ev }, r), [[0, 20, 1, 5, 1], [30, 45, 1, 5, 0, 50], [40, 65, 0, 7, 1], [70, 80, 0, 7, 0, 95], [80, 105, 0, 7, 1], [110, 125, 0, 6, 2], [130, 155, 0, 7, 0, 155]]); assert.deepEqual(r.ab[5], ['Chaos', 'i']);
 });
