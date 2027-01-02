@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import { enough } from '../update/wcl.mjs'; import { join } from '../update/log.mjs'; import { cooldowns } from '../update/barrow.mjs'; import { damage } from '../update/damage.mjs'; import { casts } from '../update/casts.mjs'; import { first, sound, readTop, BOSS } from '../update/run.mjs';
+import { enough } from '../update/wcl.mjs'; import { join } from '../update/log.mjs'; import { cooldowns } from '../update/barrow.mjs'; import { damage } from '../update/damage.mjs'; import { casts } from '../update/casts.mjs'; import { debuffs } from '../update/debuffs.mjs'; import { first, sound, readTop, BOSS } from '../update/run.mjs';
 const replay = b => JSON.parse(fs.readFileSync(new URL(`../docs/replay/${b}.json`, import.meta.url)));
 test('both sides of a log become one list without doubles', () => {
   const a = { timestamp: 1, type: 'cast' }, b = { timestamp: 2, type: 'damage' }, c = { timestamp: 3, type: 'cast' };
@@ -30,4 +30,12 @@ test('cast bars: landed, stopped, kicked, channelled', () => {
   const ev = [E(0, 'begincast', 9, 5, 'Chaos'), E(2000, 'cast', 9, 5, 'Chaos'), E(3000, 'begincast', 9, 5, 'Chaos'), E(4000, 'begincast', 1, 7, 'Bolt'), E(4500, 'interrupt', 1, 8, 'Kick', { targetID: 9 }), E(6500, 'cast', 1, 7, 'Bolt'), E(7000, 'begincast', 1, 7, 'Bolt'), E(8000, 'begincast', 1, 7, 'Bolt'), E(10500, 'cast', 1, 7, 'Bolt'), E(11000, 'cast', 1, 6, 'Mind Flay'), E(12500, 'removedebuff', 1, 6, 'Mind Flay', { targetID: 9 }), E(13000, 'begincast', 1, 7, 'Bolt')];
   const r = { dur: 20, ab: {}, cs: [[20, 1, -1, 5], [65, 0, 1, 7], [105, 0, 1, 7], [110, 0, 1, 6]] };
   assert.deepEqual(casts({ fight: { start_time: 1000 }, ev }, r), [[0, 20, 1, 5, 1], [30, 45, 1, 5, 0, 50], [40, 65, 0, 7, 1], [70, 80, 0, 7, 0, 95], [80, 105, 0, 7, 1], [110, 125, 0, 6, 2], [130, 155, 0, 7, 0, 155]]); assert.deepEqual(r.ab[5], ['Chaos', 'i']);
+});
+
+test('debuffs on players', () => {
+  const E = (t, type, x = {}) => ({ timestamp: 1000 + t, type, sourceID: 9, targetID: 1, ability: { guid: 5, name: 'Curse', abilityIcon: 'i.jpg' }, ...x });
+  const F = { friendlies: [{ id: 1, name: 'A', type: 'Mage' }] }, r = { dur: 20, ab: {}, n: ['Boss', 'A'], a: [['Boss', 'B'], ['Mage', 'Arcane']] };
+  const old = { guid: 6, name: 'Old', abilityIcon: 'o.jpg' }, both = { guid: 7, name: 'Both', abilityIcon: 'b.jpg' };
+  const ev = [E(1000, 'applydebuff'), E(1500, 'applydebuff', { targetID: 9 }), E(2000, 'applydebuffstack', { stack: 2 }), E(3000, 'removedebuff', { ability: old }), E(4000, 'removedebuff'), E(5000, 'applydebuff', { ability: both }), E(6000, 'applydebuff', { ability: both, sourceID: 8 }), E(7000, 'removedebuff', { ability: both }), E(9000, 'removedebuff', { ability: both, sourceID: 8 }), E(15000, 'applydebuff')];
+  assert.deepEqual(debuffs({ F, fight: { start_time: 1000 }, ev }, r), [[0, 30, 1, 6], [10, 40, 1, 5, [[20, 2]]], [50, 90, 1, 7], [150, 200, 1, 5]]);
 });
