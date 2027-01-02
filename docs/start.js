@@ -4,7 +4,7 @@
 (async () => {
   const get = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
   const put = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} };
-  const MOVE = /^(raid-plan-(keys?|guilds|mine|meter|tab)|boss-one-sandbox-v1)$/;
+  const MOVE = /^(raid-plan-(keys?|guilds|mine(-[0-9a-f]{12})?|meter|tab)|boss-one-sandbox-v1)$/;
   const ok = c => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(c || ''), room = c => c.replace(/-/g, '').slice(0, 12);
   // Where we are: at the server the guild and the boss are the path, elsewhere the boss is the part after #.
   const here = !!window.SERVER && location.origin === new URL(window.SERVER).origin, AT = /^\/([^/]{1,80})\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/([a-z][a-z0-9-]*))?\/?$/, at = () => here && AT.exec(location.pathname);

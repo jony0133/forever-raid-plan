@@ -8,9 +8,11 @@ const HEALERS={},DEEP=[{"id":"ravus","healers":2,"most":"Stack both bosses at th
 /* What a guild writes itself starts empty: only the first guild has the texts that come with the page. Without a guild there is no plan. */
 const BLANK=!STATE.ovr||!!STATE.blank,GUEST=!!STATE.guest,D4=[];
 {if(!STATE.ovr)OVR0={};const none=()=>({most:'',important:[],assign:[],enc:[],kill:'',hp30:null}),room=(map,dim)=>({map,dim,legend:[],items:[]});
+  const full=JSON.parse(JSON.stringify(MAPS0));/* the drawn maps of the first guild, for guilds that copy from it */
   if(BLANK)for(const b of D){Object.assign(b,none());MAPS0[b.id]=room(MAPS0[b.id].map,MAPS0[b.id].dim)}
   [['ravus','Ravus and Darlissa','06.ravusdarlissa-ort-v80'],['dellynar',"Del'lynar Songwood",'07.dellynar-ort-v105'],['sonya','Sonya Darkhallow','08.sonya-ort-v73'],['umbrinoth','Umbrinoth','09.umbrinoth-ort-v120']].forEach(([id,name,map],i)=>{D4.push({id,n:i+1,name,bd:1,...none()});MAPS0[id]=room(map,0)});
-  if(!BLANK)for(const {id,items,healers,...x} of DEEP){Object.assign(D4.find(b=>b.id===id),x);MAPS0[id].items=items;HEALERS[id]=healers}}
+  if(!BLANK)for(const {id,items,healers,...x} of DEEP){Object.assign(D4.find(b=>b.id===id),x);MAPS0[id].items=items;HEALERS[id]=healers}
+  window.FULLMAPS=()=>({...full,...Object.fromEntries(DEEP.map(x=>[x.id,{...room(MAPS0[x.id].map,MAPS0[x.id].dim),items:x.items}]))})}
 /* the Barrow Deeps rooms are narrower than their pictures: how wide the part to show is */
 const ROOMW={'06.ravusdarlissa-ort-v80':76,'07.dellynar-ort-v105':76,'09.umbrinoth-ort-v120':67},cutOf=map=>(100-(ROOMW[map]||100))/2;
 const bossOf=id=>D.find(x=>x.id===id)||D4.find(x=>x.id===id);
@@ -335,7 +337,7 @@ const gp=(()=>{const P=$('gp'),B=$('gp-b');let m=null,from=null,made=false,more=
   function draw(){const k=mode();m=k==='new'?{name:'',crest:'',color:'',...(m||{})}:look();$('gp-h').textContent=more?'Create another guild':GUEST&&!GUILD.list().length?'Create your guild':'Guilds';
     const l=more?'':guilds();
     B.innerHTML=l+(k==='new'?`<form id="gp-f">${l?'<span class="gl">Create a guild</span>':''}${face()}<label for="gp-p">Password for editing</label><input id="gp-p" type="password" minlength="5" maxlength="200" autocomplete="new-password" required><p>For you and your officers, at least 5 characters. Keep it safe: it cannot be recovered.</p><p class="err" role="alert"></p><div class="act"><button class="pri" type="submit">Create guild</button>${more?'<button type="button" data-a="less">Back</button>':''}</div></form>`
-      :k==='edit'?`${made?'<p class="msg ok" role="status">Your guild is ready. Send this link to your raiders.</p>':''}<form>${share(1)}</form><form>${face()}</form><div class="ip-foot"><button type="button" data-a="new">New link</button><button type="button" data-a="out">Leave guild</button></div>`
+      :k==='edit'?`${made?'<p class="msg ok" role="status">Your guild is ready. Send this link to your raiders.</p>':''}<form>${share(1)}</form><form>${face()}</form><form data-maps><label for="gp-m">Copy maps from another guild</label><div class="gp-l"><input id="gp-m" placeholder="Guild link" autocomplete="off" required><button type="submit">Copy maps</button></div><p>Replaces the maps here. Nothing changes for others until you save.</p></form><div class="ip-foot"><button type="button" data-a="new">New link</button><button type="button" data-a="out">Leave guild</button></div>`
       :`<form>${share()}</form><div class="ip-foot"><button type="button" data-a="in">Officer sign in</button><button type="button" data-a="out">Leave guild</button></div>`)}
   const swap=()=>{gbDraw();draw();P.scrollTop=0;anim(B,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:200,easing:'cubic-bezier(.2,.8,.2,1)'})};
   const live=()=>{if(mode()==='edit'){const d={name:m.name.trim(),crest:m.crest,color:m.color};if(d.name||d.crest||d.color)OVR['guild|look']={m:d};else delete OVR['guild|look'];pending()}B.querySelector('.pv').innerHTML=crest(m);B.querySelector('[data-a=nopic]').hidden=!m.crest;tint(m.color);if(mode()==='edit')gbDraw()};
@@ -354,7 +356,12 @@ const gp=(()=>{const P=$('gp'),B=$('gp-b');let m=null,from=null,made=false,more=
     else if(a==='in'){close();$('ed-open').click()}
     else if(a==='out'){if(sure(b,'Leave on this browser?'))GUILD.leave()}
     else if(a==='new'){if(!sure(b,'End the old link?'))return;delete b.dataset.s;b.textContent='…';try{const r=await ask('POST','/guild');if(!r.ok)throw 0;GUILD.keep((await r.json()).guild,GUILD.key);$('gp-l').value=GUILD.url(look().name);b.textContent='New link made'}catch{b.textContent='Try again'}}});
-  B.addEventListener('submit',async ev=>{ev.preventDefault();if(mode()!=='new')return;const f=ev.target,no=f.querySelector('.err'),go=f.querySelector('[type=submit]');m.name=m.name.trim();if(!m.name){no.textContent='Give your guild a name.';return}
+  /* every boss map of the guild behind a link; they wait for Save like any other change */
+  async function maps(f){const b=f.querySelector('button'),say=t=>{b.textContent=t;clearTimeout(b._t);b._t=setTimeout(()=>b.textContent='Copy maps',3000)},c=(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/.exec(f.querySelector('input').value)||[])[0];if(!c)return say('Not a guild link');if(GUILD.room(c)===GUILD.room(GUILD.code))return say('This is that guild');
+    b.textContent='…';try{const r=await fetch(window.SERVER+'/state',{cache:'no-store',signal:AbortSignal.timeout(12000),headers:{'x-guild':c}}),s=await r.json();if(!r.ok||s.guest||!s.ovr)return say('Link has ended');let n=0;const F=s.blank?{}:window.FULLMAPS();
+      for(const x of [...D,...D4]){const o=s.ovr[mapKey(x.id)],q=o&&o.m||F[x.id];if(!q||!(q.items||[]).length)continue;OVR[mapKey(x.id)]={m:clone(q)};n++}
+      if(!n)return say('No maps there');show({quiet:true});pending();say(n+' maps copied')}catch{say('Try again')}}
+  B.addEventListener('submit',async ev=>{ev.preventDefault();if('maps' in ev.target.dataset)return maps(ev.target);if(mode()!=='new')return;const f=ev.target,no=f.querySelector('.err'),go=f.querySelector('[type=submit]');m.name=m.name.trim();if(!m.name){no.textContent='Give your guild a name.';return}
     no.textContent='';go.disabled=true;go.textContent='Creating';try{const r=await ask('POST','/new',{name:m.name,crest:m.crest,color:m.color,password:$('gp-p').value});if(r.ok){const j=await r.json();GUILD.keep(j.state.guild,j.key);try{sessionStorage.setItem('raid-plan-made','1')}catch{}location.reload();return}
       no.textContent=r.status===404?'New guilds are not open yet. Try again later.':r.status===429?'Too many new guilds right now. Try again in a few minutes.':'That did not work. Try again.'}catch{no.textContent='The server did not answer. Try again.'}go.disabled=false;go.textContent='Create guild'});
   $('gp-x').addEventListener('click',close);$('gb').addEventListener('click',()=>P.classList.contains('open')?close():open());$('gl-b').addEventListener('click',()=>P.classList.contains('open')?close():open());
