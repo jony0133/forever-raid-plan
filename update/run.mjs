@@ -4,6 +4,7 @@ import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
 import { login, ask, points, room, count } from './wcl.mjs'; import { readKill, lines } from './log.mjs'; import { hyjal, dress } from './hyjal.mjs'; import { barrow, cooldowns } from './barrow.mjs'; import { damage } from './damage.mjs'; import { casts } from './casts.mjs'; import { debuffs } from './debuffs.mjs';
 const at = p => fileURLToPath(new URL('../' + p, import.meta.url)), json = p => JSON.parse(fs.readFileSync(at(p), 'utf8'));
 export const BOSS = { bandalar: 3337, 'old-gloomlurker': 3338, gharalis: 3345, kathris: 3346, 'ancient-of-decay': 3344, 'time-lost-battalion': 3339, sylvestris: 3340, 'anara-chillwind': 3341, 'elder-minderel': 3342, 'tracker-stillwind': 3343, council: 3347, nythus: 3348, 'the-wild-king': 3349, ravus: 3485, dellynar: 3487, sonya: 3490, umbrinoth: 3488 };
+const CV = 2; // raise it when the cast bars are worked out differently, so that the replays get new ones
 const DEEP = new Set(['ravus', 'dellynar', 'sonya', 'umbrinoth']);
 // Hyjal Summit is a raid for 20, Barrow Deeps has no fixed size
 const raid = id => 'difficulty: 3, partition: 1' + (DEEP.has(id) ? '' : ', size: 20');
@@ -57,12 +58,12 @@ async function fastest(id, enc, { KILLS: kills, COOLDOWNS: cds }) {
   const x = (e?.rankings || []).find(x => x?.report?.code); if (!x) throw Error('no fastest kill came back ' + said(e));
   const old = json(`docs/replay/${id}.json`), same = old.r === x.report.code && old.f === x.report.fightID;
   // a replay from before the damage meter, the cast bars or the debuffs
-  if (!old.dd || !old.cb || !old.db) try { const log = await readKill(old.r, old.f); old.dd ||= await checked(log, old); old.cb = casts(log, old, spr); old.db = debuffs(log, old, spr); console.log('  casts', old.cb.length, 'debuffs', old.db.length); fs.writeFileSync(at(`docs/replay/${id}.json`), JSON.stringify(old)); } catch (e) { if (e.limit || same) throw e; console.log('  the old replay stays as it is:', e.message); }
+  if (!old.dd || old.cv !== CV || !old.db) try { const log = await readKill(old.r, old.f); old.dd ||= await checked(log, old); old.cb = casts(log, old, spr); old.cv = CV; old.db = debuffs(log, old, spr); console.log('  casts', old.cb.length, 'debuffs', old.db.length); fs.writeFileSync(at(`docs/replay/${id}.json`), JSON.stringify(old)); } catch (e) { if (e.limit || same) throw e; console.log('  the old replay stays as it is:', e.message); }
   if (same) return false;
   const log = await readKill(x.report.code, x.report.fightID); if (log.fight.boss !== enc) throw Error('the log is of another boss');
   let n; if (DEEP.has(id)) n = barrow(id, lines(log), { has, spr }); else { n = dress(hyjal({ ...log, M: json('update/maps.json')[id] }), { has, spr }); n.room = old.room; }
   const why = sound(n, old); if (why) throw Error('the new replay looks wrong (' + why + '), the old one stays');
-  n.dd = await checked(log, n); n.cb = casts(log, n, spr); n.db = debuffs(log, n, spr);
+  n.dd = await checked(log, n); n.cb = casts(log, n, spr); n.cv = CV; n.db = debuffs(log, n, spr);
   fs.writeFileSync(at(`docs/replay/${id}.json`), JSON.stringify(n));
   const g = log.guild || [x.guild?.name || '', x.guild?.faction === 1 ? 1 : 0]; kills[id] = [...g, n.r, n.f, n.dur]; if (DEEP.has(id)) cds[id] = cooldowns(n); return true;
 }

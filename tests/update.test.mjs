@@ -32,6 +32,11 @@ test('cast bars: landed, stopped, kicked, channelled', () => {
   assert.deepEqual(casts({ fight: { start_time: 1000 }, ev }, r), [[0, 20, 1, 5, 1], [30, 45, 1, 5, 0, 50], [40, 65, 0, 7, 1], [70, 80, 0, 7, 0, 95], [80, 105, 0, 7, 1], [110, 125, 0, 6, 2], [130, 155, 0, 7, 0, 155]]); assert.deepEqual(r.ab[5], ['Chaos', 'i']);
 });
 
+test('a channel that casts again and again is one bar', () => {
+  const ev = [0, 700, 1400, 2100, 5000, 5700].map(t => ({ timestamp: t, type: 'cast', sourceID: 1, sourceIsFriendly: true, ability: { guid: 3, name: 'Arcane Missiles', abilityIcon: 'i.jpg' } }));
+  assert.deepEqual(casts({ fight: { start_time: 0 }, ev }, { dur: 20, ab: {}, cs: ev.map(e => [e.timestamp / 100, 0, 1, 3]) }), [[0, 21, 0, 3, 2], [50, 57, 0, 3, 2]]);
+});
+
 test('debuffs on players', () => {
   const E = (t, type, x = {}) => ({ timestamp: 1000 + t, type, sourceID: 9, targetID: 1, ability: { guid: 5, name: 'Curse', abilityIcon: 'i.jpg' }, ...x });
   const F = { friendlies: [{ id: 1, name: 'A', type: 'Mage' }] }, r = { dur: 20, ab: {}, n: ['Boss', 'A'], a: [['Boss', 'B'], ['Mage', 'Arcane']] };
