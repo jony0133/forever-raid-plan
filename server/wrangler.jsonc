@@ -6,7 +6,9 @@
   "preview_urls": false,
   "observability": { "enabled": false },
   // The pages that may use this server, separated by spaces
-  "vars": { "SITES": "https://jony0133.github.io", "PAGE": "https://jony0133.github.io/forever-raid-plan/" },
+  "vars": { "SITES": "https://jony0133.github.io" },
+  // The page itself
+  "assets": { "directory": "../docs", "binding": "ASSETS" },
   "durable_objects": { "bindings": [{ "name": "PLAN", "class_name": "Plan" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Plan"] }],
   // Password tries, and new guilds, per visitor per minute

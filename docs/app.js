@@ -368,7 +368,7 @@ if(unlocked&&window.SERVER)offerCopy();
 // editors who have not unlocked on this browser yet: Ctrl+Shift+E opens the password box
 document.addEventListener('keydown',ev=>{if(ev.ctrlKey&&ev.shiftKey&&(ev.key==='E'||ev.key==='e')){ev.preventDefault();$('ed-open').click()}});
 // and so does the address with #admin, for phones
-const askAdmin=()=>{if(location.hash==='#admin'){history.replaceState(null,'','#overview');setTimeout(()=>$('ed-open').click(),300)}};addEventListener('hashchange',askAdmin,true);addEventListener('load',askAdmin);if(document.readyState==='complete')askAdmin();
+const askAdmin=()=>{if(ROUTE.hash==='#admin'){ROUTE.replace('overview');setTimeout(()=>$('ed-open').click(),300)}};addEventListener('hashchange',askAdmin,true);addEventListener('load',askAdmin);if(document.readyState==='complete')askAdmin();
 // the roster and the edited texts live on the server; a save sends both, and names the version it was made on
 async function save(again){
   if(!window.SERVER)return {ok:false,msg:'Not saved: editing is not connected yet.'};
@@ -542,7 +542,7 @@ $('ip-form').addEventListener('submit',async ev=>{
   const id=idOf($('ip-link').value);
   const ten=ipT===10;own();R=ten?{...R,...tenFill(parsed.slots,parsed.bench)}:{...R,src:id?'https://raid-helper.xyz/raidplan/'+id:'',slots:parsed.slots,bench:parsed.bench};
   $('ip-fill').disabled=true;ipMsg('Saving for everyone…');rosTab(ipT);
-  if(location.hash!=='#roster')location.hash='roster';else{show({quiet:true});dropIn(ten)}
+  if(ROUTE.hash!=='#roster')ROUTE.hash='roster';else{show({quiet:true});dropIn(ten)}
   ipCur();const r=await save();ipMsg(r.msg,r.ok?'ok':'no');pending();
 });
 function dropIn(ten){
@@ -553,7 +553,7 @@ let armT;function disarm(){clearTimeout(armT);const b=$('ip-clear');b.classList.
 $('ip-clear').addEventListener('click',async()=>{
   const b=$('ip-clear');
   if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Click again to clear';armT=setTimeout(disarm,3000);return}
-  disarm();if(location.hash!=='#roster'){location.hash='roster';await wait(50)}
+  disarm();if(ROUTE.hash!=='#roster'){ROUTE.hash='roster';await wait(50)}
   const ten=ipT===10,q=ten?'.tens':'.r20 .ros';await blackHole(q);own();
   R=ten?{...R,tens:tens().map(()=>[]),tenp:[],tenb:[]}:{...R,src:'',slots:[],bench:[]};show({quiet:true});
   anim(view.querySelector(q),[{opacity:0,filter:'blur(4px)'},{opacity:1,filter:'blur(0)'}],{duration:380,easing:'ease-out'});
@@ -583,7 +583,7 @@ try{const d=JSON.parse(localStorage.getItem(LKEY)||'null');if(d&&unlocked)for(co
 const diff=()=>{const d={};for(const k of new Set([...Object.keys(OVR),...Object.keys(OVR0)]))if(canon(OVR[k])!==canon(OVR0[k]))d[k]=OVR[k]||null;return d};
 const mineDiff=()=>{try{return localStorage.getItem(LKEY)||'{}'}catch{return '{}'}};
 const hdr=document.querySelector('header');
-const region=()=>{const id=location.hash.slice(1);return bossOf(id)?id:'overview'};
+const region=()=>{const id=ROUTE.hash.slice(1);return bossOf(id)?id:'overview'};
 const SEL='h1,h2,h3,p,li,span,b,i,a,td,th,label,div,button';
 /* what comes from Warcraft Logs is not a text of the guild. It keeps its place in the count, so saved texts stay where they belong */
 const LOGS='.rpb,.topl,.tws';
@@ -1108,10 +1108,10 @@ addEventListener('keydown',ev=>{if(ev.key==='Escape'&&dg)dragEnd(false)});
 document.addEventListener('click',ev=>{if(dragJust){ev.stopPropagation();ev.preventDefault();dragJust=false}},true);
 
 // "Playable test": the game lives in sandbox.js and loads the first time its tab opens
-function sbOpen(k){const go=()=>{const h=view.querySelector('.sbx');if(h)window.SANDBOX.mount(h,k)};if(window.SANDBOX)return go();const s=document.createElement('script');s.src='sandbox.js?v=12';s.onload=go;s.onerror=()=>{const h=view.querySelector('.sbx');if(h)h.textContent='The game could not load. Reload the page to try again.';s.remove()};document.head.append(s)}
+function sbOpen(k){const go=()=>{const h=view.querySelector('.sbx');if(h)window.SANDBOX.mount(h,k)};if(window.SANDBOX)return go();const s=document.createElement('script');s.src='sandbox.js?v=13';s.onload=go;s.onerror=()=>{const h=view.querySelector('.sbx');if(h)h.textContent='The game could not load. Reload the page to try again.';s.remove()};document.head.append(s)}
 // Barrow Deeps: its data, styles and markup live in barrow.js and load the first time one of its pages opens
 const BDN={ravus:'Ravus & Darlissa',dellynar:"Del'lynar",sonya:'Sonya',umbrinoth:'Umbrinoth'},BD=['barrow','ravus','dellynar','sonya','umbrinoth'];
-function bdOpen(id){const go=()=>window.BARROW.open(view.querySelector('.bdx'),id,{e,ai,anim,nav,line:lineOf,rpB,rpFmt,replayBand,rpInit,RPSEEN,RPK,RPG,TOP,topLogs,topWcl});if(window.BARROW)return go();const s=document.createElement('script');s.src='barrow.js?v=14';s.onload=()=>{if(document.documentElement.classList.contains('bd'))go()};s.onerror=()=>{const h=view.querySelector('.bdx');if(h)h.textContent='This part could not load. Reload the page to try again.';s.remove()};document.head.append(s)}
+function bdOpen(id){const go=()=>window.BARROW.open(view.querySelector('.bdx'),id,{e,ai,anim,nav,line:lineOf,rpB,rpFmt,replayBand,rpInit,RPSEEN,RPK,RPG,TOP,topLogs,topWcl});if(window.BARROW)return go();const s=document.createElement('script');s.src='barrow.js?v=15';s.onload=()=>{if(document.documentElement.classList.contains('bd'))go()};s.onerror=()=>{const h=view.querySelector('.bdx');if(h)h.textContent='This part could not load. Reload the page to try again.';s.remove()};document.head.append(s)}
 // the row of bosses: from a practice fight it leads to the other practice fights, everywhere else to the guides
 const pth=id=>'#playable-test'+(id==='bandalar'?'':'-'+id);
 window.GSW=(id,p)=>`<div class="gsw sbx" role="group" aria-label="Show"><a href="#${id}"${p?'':' aria-current="true"'}>Guide</a><a href="${pth(id)}"${p?' aria-current="true"':''}>Practice fight</a></div>`;
@@ -1121,8 +1121,8 @@ function strip(bd,cur,sb){const el=$('str'),r=bd?'b':'h',img=id=>{const i=BD.ind
   for(const a of el.children){const id=a.dataset.b;if(id)a.href=id==='dummy'?'#playable-test-'+(bd?'barrow-dummy':'dummy'):sb&&(BDN[id]||id==='bandalar')?pth(id):'#'+id;a.toggleAttribute('aria-current',cur===id);if(cur===id)el.scrollTo({left:a.offsetLeft-el.offsetLeft-(el.clientWidth-a.offsetWidth)/2,behavior:RM?'auto':'smooth'})}}
 $('str').addEventListener('wheel',ev=>{const c=ev.currentTarget;if(c.scrollWidth<=c.clientWidth||Math.abs(ev.deltaX)>Math.abs(ev.deltaY)||ev.ctrlKey)return;ev.preventDefault();c.scrollLeft+=ev.deltaY*(ev.deltaMode===1?32:1)},{passive:false});
 function show(o){
-  if(me.id&&me.id!==location.hash.slice(1))me.close();
-  let id=location.hash.slice(1),sk='';if(/^playable-test[-\/]/.test(id)){sk=id.slice(14);id='playable-test'}
+  if(me.id&&me.id!==ROUTE.hash.slice(1))me.close();
+  let id=ROUTE.hash.slice(1),sk='';if(/^playable-test[-\/]/.test(id)){sk=id.slice(14);id='playable-test'}
   const b=bossOf(id);
   const sb=id==='playable-test',bd=BD.includes(sk||id)||sk==='barrow-dummy',rs=id==='roster'&&unlocked;document.documentElement.classList.toggle('rsp',rs);document.documentElement.classList.toggle('nostr',rs||!sb&&!b&&!BDN[id]);$('ros-open').toggleAttribute('aria-current',rs);$('ros-open').href=rs?'#overview':'#roster';document.documentElement.classList.toggle('bd',bd);document.querySelectorAll('.bds a').forEach((a,i)=>a.toggleAttribute('aria-current',!rs&&!!i===bd));window.SANDBOX?.unmount();
   view.innerHTML=b?boss(b):sb?'<main class="band"><div class="wrap sbx"></div></main>':bd?(GUEST?'<div class="band ghb"><div class="wrap">'+hero()+'</div></div>':'')+'<div class="bdx sbx"></div>':overview();if(sb)sbOpen(sk);
@@ -1138,11 +1138,11 @@ function show(o){
 let RPJ=null;
 /* copies the address that shows the guild's name and the boss in a chat */
 document.addEventListener('click',async ev=>{const b=ev.target.closest&&ev.target.closest('.cpl');if(!b)return;const u=GUILD.url(look().name),s=b.querySelector('span');let ok=true;try{await navigator.clipboard.writeText(u)}catch{const i=document.createElement('input');i.value=u;document.body.append(i);i.select();ok=document.execCommand('copy');i.remove()}s.textContent=ok?'Copied':'Not copied';b.classList.toggle('on',ok);clearTimeout(b._t);b._t=setTimeout(()=>{s.textContent='Copy link';b.classList.remove('on')},1600)});
-document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a[data-rpj]');if(!a||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.button)return;ev.preventDefault();RPJ=a.dataset.rpj;location.hash=RPJ});
+document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a[data-rpj]');if(!a||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.button)return;ev.preventDefault();RPJ=a.dataset.rpj;ROUTE.hash=RPJ});
 addEventListener('hashchange',()=>show());
-document.addEventListener('keydown',ev=>{if((ev.key!=='ArrowLeft'&&ev.key!=='ArrowRight')||location.hash==='#roster'||location.hash.startsWith('#playable-test')||ev.ctrlKey||ev.metaKey||ev.altKey||ev.shiftKey||ev.defaultPrevented)return;
+document.addEventListener('keydown',ev=>{if((ev.key!=='ArrowLeft'&&ev.key!=='ArrowRight')||ROUTE.hash==='#roster'||ROUTE.hash.startsWith('#playable-test')||ev.ctrlKey||ev.metaKey||ev.altKey||ev.shiftKey||ev.defaultPrevented)return;
   const a=document.activeElement;if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable))return;if(document.querySelector('.ra-menu')||$('mp').classList.contains('open'))return;
-  const ids=document.documentElement.classList.contains('bd')?BD:['overview',...D.map(b=>b.id)],cur=ids.indexOf(location.hash.slice(1)||'overview'),nx=cur+(ev.key==='ArrowRight'?1:-1);if(nx<0||nx>=ids.length)return;ev.preventDefault();location.hash=ids[nx];
+  const ids=document.documentElement.classList.contains('bd')?BD:['overview',...D.map(b=>b.id)],cur=ids.indexOf(ROUTE.hash.slice(1)||'overview'),nx=cur+(ev.key==='ArrowRight'?1:-1);if(nx<0||nx>=ids.length)return;ev.preventDefault();ROUTE.hash=ids[nx];
   nav.querySelector(`a[href="#${ids[nx]}"]`)?.scrollIntoView({block:'nearest',inline:'nearest',behavior:RM?'auto':'smooth'})});
 show();
 }

@@ -1219,7 +1219,7 @@ function setup(){const s=document.createElement('style');s.id='bd-css';s.textCon
  for(const id in GUILD){A.RPK[id]=1}
  document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a[data-bdj]');if(!a||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.button)return;jump=a.dataset.bdj})}
 window.BARROW={por:FACE,open(host,id,api){if(!A){A=api;setup()}
- const game=location.hash.startsWith('#playable-test');for(const a of A.nav.querySelectorAll('.bdo,.bdn a'))a.toggleAttribute('aria-current',!game&&a.getAttribute('href')==='#'+id);
+ const game=ROUTE.hash.startsWith('#playable-test');for(const a of A.nav.querySelectorAll('.bdo,.bdn a'))a.toggleAttribute('aria-current',!game&&a.getAttribute('href')==='#'+id);
  const j=jump;jump=null;if(!host)return;const b=by[id];host.innerHTML=b?boss(b):overview();
  A.nav.querySelector('.bdn [aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
  A.anim(host,[{opacity:0},{opacity:1}],{duration:200,easing:'ease-out'});

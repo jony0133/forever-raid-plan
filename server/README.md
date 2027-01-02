@@ -7,6 +7,8 @@ It keeps the roster and the edited texts. Put it online once, from this folder:
 3. `npx wrangler secret put PASSWORD` and type the password for editors.
 4. Put the address in `docs/config.js`.
 
+The page itself is served from there too, out of `docs`. A guild's page has the address `/the-guild/<code>/<boss>`, which shows the guild and the boss in chats.
+
 To update it with every push, connect the repository in Cloudflare: the Worker, **Settings**, **Builds**, branch `main`, root directory `/server`, deploy command `npx wrangler deploy`.
 
 Editors sign in at the address of the page followed by `#admin`, or with Ctrl+Shift+E.

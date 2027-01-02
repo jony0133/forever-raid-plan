@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import test from 'node:test'; import assert from 'node:assert/strict';
 import worker, { Plan, makeKey, goodKey, clean, forAll } from '../server/worker.js';
 const store = () => { const m = new Map(); return { m, get: async k => structuredClone(m.get(k)), put: async o => { for (const k in o) m.set(k, structuredClone(o[k])); }, delete: async k => m.delete(k) }; };
@@ -65,13 +66,13 @@ test('nothing harmful gets into the markup', async () => {
 });
 
 test('the link to share', async () => {
-  const { env } = setup({ env: { PAGE: 'https://a.example/plan/' } }), look = async (path, method = 'GET') => worker.fetch(new Request('https://s.example' + path, { method }), env), crest = 'data:image/png;base64,iVBORw0KGgo=';
+  const { env } = setup({ env: { ASSETS: { fetch: async () => new Response(fs.readFileSync(new URL('../docs/index.html', import.meta.url))) } } }), look = async (path, method = 'GET') => worker.fetch(new Request('https://s.example' + path, { method }), env), crest = 'data:image/png;base64,iVBORw0KGgo=';
   const n = await (await ask(env, 'POST', '/new', { name: 'A "<b>" & Co', password: 'alpha pass', crest, color: '#a1b2c3' })).json(), g = n.state.guild;
   const r = await look('/a-co/' + g + '/the-wild-king'), t = await r.text(); assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /html/);
-  assert.ok(t.includes('og:title" content="The Wild King | A &#34;&#60;b&#62;&#34; &#38; Co"')); assert.ok(!t.includes('<b>')); assert.ok(t.includes('url=https://a.example/plan/?g=' + g + '#the-wild-king')); assert.ok(t.includes('#a1b2c3'));
-  assert.ok(t.includes('og:image" content="https://a.example/plan/card/the-wild-king.jpg"')); assert.ok((await (await look('/a-co/' + g + '/playable-test-umbrinoth')).text()).includes('Umbrinoth practice fight | A'));
+  assert.ok(t.includes('og:title" content="The Wild King | A &#34;&#60;b&#62;&#34; &#38; Co"')); assert.ok(!t.includes('"<b>"')); assert.ok(t.includes('<head><base href="/">')); assert.equal(t.split('og:title').length, 2); assert.ok(t.includes('start.js')); assert.ok(t.includes('#a1b2c3'));
+  assert.ok(t.includes('og:image" content="https://s.example/card/the-wild-king.jpg"')); assert.ok((await (await look('/a-co/' + g + '/playable-test-umbrinoth')).text()).includes('Umbrinoth practice fight | A'));
   const pic = /og:image" content="https:\/\/s\.example([^"]+)"/.exec(await (await look('/a-co/' + g)).text())[1], p = await look(pic); assert.equal(p.headers.get('content-type'), 'image/png'); assert.equal(Buffer.from(await p.arrayBuffer()).toString('base64'), 'iVBORw0KGgo=');
   assert.equal(await (await look('/a-co/' + g, 'HEAD')).text(), ''); assert.ok((await (await look('/a-co/' + g)).text()).includes('Co">'));
-  const end = await look('/a-co/' + g.slice(0, -1) + (g.endsWith('0') ? '1' : '0')); assert.equal(end.status, 302); assert.ok(!end.headers.get('location').includes('a-co'));
+  const end = await look('/a-co/' + g.slice(0, -1) + (g.endsWith('0') ? '1' : '0')); assert.equal(end.status, 200); assert.ok(!(await end.text()).includes('&#38; Co'));
   assert.equal((await look('/' + g.slice(0, -1) + (g.endsWith('0') ? '1' : '0') + '/emblem')).status, 404); assert.equal((await look('/a/b')).status, 404); assert.equal((await look('/state')).status, 403);
 });

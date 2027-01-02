@@ -6,7 +6,7 @@
 //   POST /guild   with a key: a new code, the old one ends
 //   POST /unlock  { password } -> { key, state }
 //   PUT  /state   { base, roster, ovr } -> { v }, or 409 with the newer state when somebody saved in between
-//   GET  /the-guild/<code>/<boss>   the link to share: chats read the guild's name and emblem here, people go on to the page
+//   GET  /the-guild/<code>/<boss>   the guild's page, with its name and the boss in the head for chats
 //   GET  /<code>/emblem             the guild's picture
 const DAY = 86400e3, KEY_DAYS = 90, MAX = 900000, KEEP = 20, NEW_A_DAY = 200;
 const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -78,15 +78,17 @@ export class Plan {
   }
 }
 
-// The link to share. A chat reads this page for its preview and stops, a browser goes on to the real one.
+// The address of a guild's page. All other files of the page come straight from docs.
 const CODE = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', SHARE = new RegExp(`^/[^/]{1,80}/(${CODE})(?:/([a-z][a-z0-9-]{0,40}))?/?$`), EMBLEM = new RegExp(`^/(${CODE})/emblem$`);
 const safe = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), named = p => p.split('-').map(w => /^(the|of|and)$/.test(w) ? w : w[0].toUpperCase() + w.slice(1)).join(' ').replace(/^the/, 'The');
 // The bosses, each with its picture in docs/card
 const BOSS = { bandalar: 'Bandalar', 'old-gloomlurker': 'Old Gloomlurker', gharalis: 'Gharalis the Abyssal', kathris: 'Kathris the Haunted', 'ancient-of-decay': 'Ancient of Decay', 'time-lost-battalion': 'Time-Lost Battalion', sylvestris: 'Sylvestris & Stormwraith', 'anara-chillwind': 'Anara Chillwind', 'elder-minderel': 'Elder Minderel', 'tracker-stillwind': 'Tracker Stillwind', council: 'Council of Thorns', nythus: 'Nythus the Dreambound', 'the-wild-king': 'The Wild King', barrow: 'Barrow Deeps', ravus: 'Ravus and Darlissa', dellynar: "Del'lynar Songwood", sonya: 'Sonya Darkhallow', umbrinoth: 'Umbrinoth' };
-export function preview(m, to, spot, image, page) {
+// The page itself, with the guild and the boss in its head: a chat reads that for its preview
+export function preview(html, m, spot, origin, emblem) {
   const play = /^playable-test-?(.*)$/.exec(spot), id = play ? play[1] || 'bandalar' : spot, boss = BOSS[id], what = (boss || (/dummy$/.test(id) ? 'Target Dummy' : id && named(id.replace(/-+$/, '')))) + (play ? ' practice fight' : '');
-  const t = safe((spot ? what + ' | ' : '') + m.name), u = safe(to); if (boss) image = page + 'card/' + id + '.jpg';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${t}</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width"><meta name="theme-color" content="${m.color || '#f1d589'}"><meta property="og:type" content="website"><meta property="og:site_name" content="Forever raid plan &amp; play test"><meta property="og:title" content="${t}">${image ? `<meta property="og:image" content="${safe(image)}">` : ''}${boss ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' : ''}<meta name="twitter:card" content="${boss ? 'summary_large_image' : 'summary'}"><meta http-equiv="refresh" content="0;url=${u}"><style>html{background:#0b0b0e}a{color:#f1d589;font:16px sans-serif}</style></head><body><a href="${u}">${t}</a></body></html>`;
+  html = html.replace('<head>', () => '<head><base href="/">'); if (!m.name) return html;
+  const t = safe((spot ? what + ' | ' : '') + m.name), image = boss ? origin + '/card/' + id + '.jpg' : emblem;
+  return html.replace(/<meta (?:property="og:|name="twitter:)[^>]*>\n?/g, '').replace('</title>', () => `</title><meta name="theme-color" content="${m.color || '#f1d589'}"><meta property="og:type" content="website"><meta property="og:site_name" content="Forever raid plan &amp; play test"><meta property="og:title" content="${t}">${image ? `<meta property="og:image" content="${safe(image)}">` : ''}${boss ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' : ''}<meta name="twitter:card" content="${boss ? 'summary_large_image' : 'summary'}">`);
 }
 
 const caller = r => { const ip = r.headers.get('cf-connecting-ip') || ''; return ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip; };
@@ -100,14 +102,14 @@ async function shared(request, env) {
     if (!m.crest) return new Response(null, { status: 404, headers: head }); const [, kind, data] = /^data:([^;]+);base64,(.*)$/.exec(m.crest);
     return new Response(body(Uint8Array.from(atob(data), c => c.charCodeAt(0))), { headers: { ...head, 'content-type': kind, 'cache-control': 'public, max-age=86400' } });
   }
-  const to = env.PAGE + '?g=' + code + (a[2] ? '#' + a[2] : ''); if (!m.name) return new Response(null, { status: 302, headers: { ...head, location: to } });
-  return new Response(body(preview(m, to, a[2] === 'overview' ? '' : a[2], m.crest && `${origin}/${code}/emblem?v=${s.v}`, env.PAGE)), { headers: { ...head, 'content-type': 'text/html; charset=utf-8', 'referrer-policy': 'no-referrer' } });
+  const html = await (await env.ASSETS.fetch(new Request(origin + '/'))).text();
+  return new Response(body(preview(html, m, !a[2] || a[2] === 'overview' ? '' : a[2], origin, m.crest && `${origin}/${code}/emblem?v=${s.v}`)), { headers: { ...head, 'content-type': 'text/html; charset=utf-8', 'referrer-policy': 'same-origin', 'x-robots-tag': 'noindex' } });
 }
 const HOW = { '/state': ['GET', 'PUT'], '/unlock': ['POST'], '/guild': ['POST'], '/new': ['POST'] };
 export default {
   async fetch(request, env) {
-    const share = /^(GET|HEAD)$/.test(request.method) && env.PAGE && await shared(request, env); if (share) return share;
-    const origin = request.headers.get('origin') || '', ours = env.SITES.split(' ').includes(origin);
+    const share = /^(GET|HEAD)$/.test(request.method) && env.ASSETS && await shared(request, env); if (share) return share;
+    const origin = request.headers.get('origin') || '', ours = env.SITES.split(' ').includes(origin) || (origin ? origin === new URL(request.url).origin : request.headers.get('sec-fetch-site') === 'same-origin');
     const head = { 'cache-control': 'no-store', vary: 'origin', 'x-content-type-options': 'nosniff', ...(ours ? { 'access-control-allow-origin': origin } : {}) };
     const say = (body, status = 200) => Response.json(body, { status, headers: head }), path = new URL(request.url).pathname, how = request.method;
     if (!Object.hasOwn(HOW, path)) return say({ error: 'not found' }, 404);
